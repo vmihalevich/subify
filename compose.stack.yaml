@@ -1,0 +1,37 @@
+# Subify — static frontend (subify-web) + Express API (subify-api, SQLite).
+# The web container serves the site and proxies /api,/dashboard to the API.
+services:
+  subify-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: subify-web
+    container_name: subify-web
+    mem_limit: 192m
+    restart: unless-stopped
+    expose:
+      - '80'
+    depends_on:
+      - subify-api
+
+  subify-api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    image: subify-api
+    container_name: subify-api
+    mem_limit: 512m
+    restart: unless-stopped
+    env_file:
+      # Provider keys, LOGO_API_TOKEN, DASHBOARD_PASSWORD_HASH, etc. (optional).
+      - path: ./api/.env
+        required: false
+    environment:
+      - PORT=3002
+    volumes:
+      - subify-db:/app/db # better-sqlite3 databases (WAL) — must persist
+      - subify-logo:/app/logo # logo cache — regenerable, kept to avoid re-fetching
+
+volumes:
+  subify-db:
+  subify-logo:

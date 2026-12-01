@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Subify Admin</title>
+  <!-- Tailwind, compiled once rather than in the browser. The Play CDN that used
+       to sit here was never going to work in production anyway: the site's CSP
+       does not allow that origin, so this panel was being served unstyled. See
+       scripts/build-dashboard-css.md to regenerate after adding a class. -->
+  <link rel="stylesheet" href="/vendor/tailwind/dashboard.css" />
+  <!-- Vendored, the same file the app lazy-loads. -->
+  <script src="/vendor/chart.js/chart.umd.min.js"></script>
+  <style>
+    :root {
+      /* Categorical slots — validated for the light surface (#ffffff) */
+      --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100;
+      --s5:#e87ba4; --s6:#008300; --s7:#4a3aa7; --s8:#e34948;
+      --grid:#e2e8f0; --axis:#94a3b8; --ink:#0f172a; --ink-2:#475569;
+      --surface:#ffffff;
+    }
+    .dark {
+      /* Same eight hues re-stepped for the dark surface (#1e293b) */
+      --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500;
+      --s5:#d55181; --s6:#008300; --s7:#9085e9; --s8:#e66767;
+      --grid:#334155; --axis:#64748b; --ink:#f1f5f9; --ink-2:#cbd5e1;
+      --surface:#1e293b;
+    }
+    body { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    .dark ::-webkit-scrollbar-thumb { background: #475569; }
+
+    .nav-item { transition: background .15s, color .15s; }
+    .nav-item.active { background: rgba(42,120,214,.10); color: #2a78d6; font-weight: 700; }
+    .dark .nav-item.active { background: rgba(57,135,229,.16); color: #7fb2f0; }
+    .nav-item.active .nav-dot { opacity: 1; }
+
+    .card { transition: box-shadow .18s, transform .18s; }
+    .card:hover { box-shadow: 0 10px 30px -12px rgba(15,23,42,.18); }
+    .dark .card:hover { box-shadow: 0 10px 30px -12px rgba(0,0,0,.5); }
+
+    /* Hour × weekday activity grid */
+    .heat-cell { border-radius: 3px; aspect-ratio: 1; }
+    .bar-track { background: rgba(100,116,139,.14); border-radius: 999px; overflow: hidden; }
+    .bar-fill  { height: 100%; border-radius: 999px; }
+
+    .tab-btn.active { background: var(--surface); color: #2a78d6; box-shadow: 0 1px 2px rgba(15,23,42,.08); }
+    .dark .tab-btn.active { color: #7fb2f0; }
+
+    .skeleton { background: linear-gradient(90deg, rgba(148,163,184,.12) 25%, rgba(148,163,184,.22) 37%, rgba(148,163,184,.12) 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; }
+    @keyframes shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+    @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 min-h-screen">
+
+<!-- ═══════════════════════════ LOGIN ═══════════════════════════ -->
+<div id="login-wrap" class="min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-sm">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 p-8">
+      <div class="text-center mb-8">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#2a78d6] to-[#184f95] flex items-center justify-center mx-auto mb-4 shadow-lg">
+          <svg class="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+          </svg>
+        </div>
+        <h1 class="text-2xl font-bold">Subify Admin</h1>
+        <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Analytics Dashboard</p>
+      </div>
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <input id="pwd-input" type="password" placeholder="Password" autocomplete="current-password"
+          class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2a78d6] focus:border-transparent transition"/>
+        <button type="submit" id="login-btn"
+          class="w-full py-3 bg-[#2a78d6] hover:bg-[#256abf] text-white font-semibold rounded-xl transition shadow-md hover:shadow-lg active:scale-[0.98]">
+          Sign In
+        </button>
+        <p id="login-err" class="text-[#d03b3b] text-sm text-center hidden">Invalid password. Please try again.</p>
+      </form>
+    </div>
+    <div class="flex justify-center mt-4">
+      <button onclick="toggleTheme()" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition text-xs flex items-center gap-1.5">
+        <svg id="login-sun" class="w-3.5 h-3.5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707M17.657 17.657l-.707-.707M6.343 6.343l-.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg>
+        <svg id="login-moon" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        Switch theme
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ APP ═══════════════════════════ -->
+<div id="app" class="hidden">
+
+  <!-- ── Sidebar ── -->
+  <aside id="sidebar"
+    class="fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 flex flex-col -translate-x-full lg:translate-x-0 transition-transform duration-200">
+    <div class="h-16 flex items-center gap-2.5 px-5 border-b border-slate-200 dark:border-slate-700">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-[#2a78d6] to-[#184f95] flex items-center justify-center">
+        <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+        </svg>
+      </div>
+      <span class="font-bold tracking-tight">Subify</span>
+      <span class="ml-auto text-[10px] font-bold uppercase tracking-wider text-slate-400">Admin</span>
+    </div>
+
+    <nav id="nav" class="flex-1 overflow-y-auto p-3 space-y-0.5 text-sm"></nav>
+
+    <div class="p-3 border-t border-slate-200 dark:border-slate-700 space-y-2">
+      <div id="db-badge" class="text-[11px] text-slate-400 px-2 leading-relaxed"></div>
+      <button onclick="logout()" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-slate-500 hover:text-[#d03b3b] hover:bg-[#d03b3b]/10 transition">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+        Sign out
+      </button>
+    </div>
+  </aside>
+  <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/40 z-40 hidden lg:hidden"></div>
+
+  <!-- ── Content ── -->
+  <div class="lg:pl-64">
+    <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-800/95 backdrop-blur border-b border-slate-200 dark:border-slate-700">
+      <div class="h-16 px-4 sm:px-6 flex items-center gap-3">
+        <button onclick="toggleSidebar(true)" class="lg:hidden p-2 -ml-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+
+        <div class="min-w-0">
+          <h1 id="page-title" class="font-bold truncate leading-tight">Overview</h1>
+          <p id="page-sub" class="text-[11px] text-slate-400 truncate hidden sm:block">—</p>
+        </div>
+
+        <div class="ml-auto flex items-center gap-2">
+          <!-- Data source -->
+          <div id="source-switch" class="hidden sm:flex items-center gap-0.5 bg-slate-100 dark:bg-slate-700 rounded-xl p-1">
+            <button onclick="setSource('frontend')" data-source="frontend" class="source-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg transition">Frontend</button>
+            <button onclick="setSource('server')" data-source="server" class="source-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg transition">Server</button>
+          </div>
+          <!-- Period -->
+          <select id="period-select" onchange="setPeriod(this.value)"
+            class="text-xs font-semibold border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-[#2a78d6]">
+            <option value="today">Today</option>
+            <option value="1d">24 hours</option>
+            <option value="7d" selected>7 days</option>
+            <option value="30d">30 days</option>
+            <option value="90d">90 days</option>
+            <option value="365d">1 year</option>
+            <option value="all">All time</option>
+          </select>
+          <button onclick="refresh()" title="Refresh" class="p-2 rounded-xl text-slate-500 hover:text-[#2a78d6] hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+            <svg id="refresh-icon" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          </button>
+          <button onclick="toggleTheme()" title="Toggle theme" class="p-2 rounded-xl text-slate-500 hover:text-[#2a78d6] hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+            <svg id="theme-sun" class="w-4 h-4 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707M17.657 17.657l-.707-.707M6.343 6.343l-.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg>
+            <svg id="theme-moon" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="p-4 sm:p-6 space-y-5 max-w-[1600px]">
+
+      <!-- ══ OVERVIEW ══ -->
+      <section data-view="overview" class="view space-y-5">
+        <div id="ov-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="card lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
+            <div class="flex items-baseline justify-between mb-1">
+              <h3 class="font-semibold text-sm">Traffic over time</h3>
+              <span id="ov-trend-note" class="text-[11px] text-slate-400"></span>
+            </div>
+            <div style="position:relative;height:230px"><canvas id="chart-traffic"></canvas></div>
+          </div>
+          <div class="card bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-semibold text-sm mb-3">Devices</h3>
+            <div style="position:relative;height:150px"><canvas id="chart-devices"></canvas></div>
+            <div id="ov-device-legend" class="mt-4 space-y-2 text-xs"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="card bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-semibold text-sm mb-4">Top countries</h3>
+            <div id="ov-countries" class="space-y-2.5"></div>
+          </div>
+          <div class="card bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-semibold text-sm mb-4">Feature usage</h3>
+            <div id="ov-features" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <div id="ov-extra" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- ══ USERS ══ -->
+      <section data-view="users" class="view hidden space-y-5">
+        <div id="us-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="card lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-semibold text-sm mb-1">When people open the app</h3>
+            <p class="text-[11px] text-slate-400 mb-4" id="us-heat-note">Local time of the visitor</p>
+            <div id="us-heatmap"></div>
+          </div>
+          <div class="card bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-semibold text-sm mb-3">Visits per user</h3>
+            <div style="position:relative;height:190px"><canvas id="chart-freq"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
+          <h3 class="font-semibold text-sm mb-3">Hour of day</h3>
+          <div style="position:relative;height:170px"><canvas id="chart-hourly"></canvas></div>
+        </div>
+
+        <div class="card bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div class="flex flex-wrap items-center gap-2 px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+            <h3 class="font-semibold text-sm mr-auto">Anonymous visitors</h3>
+            <select id="vis-country" onchange="loadVisitors(1)" class="text-xs border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 rounded-lg px-2 py-1.5">
+              <option value="all">All countries</option>
+            </select>
+            <select id="vis-sort" onchange="loadVisitors(1)" class="text-xs border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 rounded-lg px-2 py-1.5">
+              <option value="last_seen">Last seen</option>
+              <option value="visits">Visits</option>
+              <option value="monthly_usd">Monthly spend</option>
+              <option value="subs_count">Subscriptions</option>
+              <option value="first_seen">First seen</option>
+            </select>
+            <span id="vis-count" class="text-xs text-slate-400 bg-slate-100 dark:bg-slate-700 px-2.5 py-1 rounded-full font-medium">0</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="bg-slate-50 dark:bg-slate-700/40 text-[11px] uppercase tracking-wider text-slate-400">
+                  <th class="text-left px-5 py-3 font-semibold">Visitor</th>
+                  <th class="text-left px-4 py-3 font-semibold">Country</th>
+                  <th class="text-left px-4 py-3 font-semibold hidden md:table-cell">Device</th>
+                  <th class="text-right px-4 py-3 font-semibold">Visits</th>
+                  <th class="text-right px-4 py-3 font-semibold hidden sm:table-cell">Subs</th>
+                  <th class="text-right px-4 py-3 font-semibold">$/mo</th>
+                  <th class="text-left px-4 py-3 font-semibold hidden lg:table-cell">Last seen</th>
+                </tr>
+              </thead>
+              <tbody id="vis-tbody"></tbody>
+            </table>
+          </div>
+          <div class="flex items-center justify-between px-5 py-3 border-t border-slate-200 dark:border-slate-700">
+            <span id="vis-page-info" class="text-xs text-slate-400"></span>
+            <div class="flex items-center gap-1">
+              <button id="vis-prev" onclick="loadVisitors(visPage - 1)" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-600 disabled:opacity-40 transition">← Prev</button>
+              <button id="vis-next" onclick="loadVisitors(visPage + 1)" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-600 disabled:opacity-40 transition">Next →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══ GEO ══ -->
+      <section data-view="geo" class="view hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+          <div class="card lg:col-span-3 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+              <h3 class="font-semibold text-sm">Countries</h3>
+              <span id="geo-count" class="text-xs text-slate-400"></span>
+            </div>
+            <div class="overflow-x-auto max-h-[560px] overflow-y-auto">
+              <table class="w-full text-sm">
+                <thead class="sticky top-0 bg-slate-50 dark:bg-slate-700/60 backdrop-blur">
+                  <tr class="text-[11px] uppercase tracking-wider text-slate-400">
+                    <th class="text-left px-5 py-3 font-semibold">Country</th>
+                    <th class="text-right px-4 py-3 font-semibold">Users</th>
+                    <th class="text-right px-4 py-3 font-semibold">Visits</th>
+                    <th class="text-left px-4 py-3 font-semibold w-40">Share</th>
+                  </tr>
+                </thead>
+                <tbody id="geo-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="lg:col-span-2 space-y-4">
+            <div class="card bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
+              <h3 class="font-semibold text-sm mb-4" id="geo-b1-title">Languages</h3>
+              <div id="geo-b1" class="space-y-2.5"></div>
+            </div>
+            <div class="card bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
+              <h3 class="font-semibold text-sm mb-4" id="geo-b2-title">Timezones</h3>
+              <div id="geo-b2" class="space-y-2.5"></div>
+            </div>
+            <div class="card bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
+              <h3 class="font-semibold text-sm mb-4" id="geo-b3-title">Browsers</h3>
+              <div id="geo-b3" class="space-y-2.5"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══ FEATURES ══ -->
+      <section data-view="features" class="view hidden space-y-5">
+        <div id="ft-recognition" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="card bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-semibold text-sm mb-3">All features</h3>
+            <div style="position:relative;min-height:260px"><canvas id="chart-features"></canvas></div>
+          </div>
+          <div class="card bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+              <h3 class="font-semibold text-sm" id="ft-table-title">Breakdown</h3>
+            </div>
+            <div class="overflow-x-auto max-h-[300px] overflow-y-auto">
+              <table class="w-full text-sm">
+                <thead class="sticky top-0 bg-slate-50 dark:bg-slate-700/60">
+                  <tr class="text-[11px] uppercase tracking-wider text-slate-400">
+                    <th class="text-left px-5 py-3 font-semibold">Feature</th>
+                    <th class="text-right px-4 py-3 font-semibold">Uses</th>
+                    <th class="text-right px-4 py-3 font-semibold">Users</th>
+                    <th class="text-right px-4 py-3 font-semibold">Per user</th>
+                  </tr>
+                </thead>
+                <tbody id="ft-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="ft-views-card" class="card bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
+          <h3 class="font-semibold text-sm mb-4">Visualization views opened</h3>
+          <div id="ft-views" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ══ AI ══ -->
+      <section data-view="ai" class="view hidden space-y-5">
+        <div id="ai-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="card lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-semibold text-sm mb-3">Requests by model</h3>
+            <div style="position:relative;min-height:240px"><canvas id="chart-models"></canvas></div>
+          </div>
+          <div class="card bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-semibold text-sm mb-3">Request type</h3>
+            <div style="position:relative;height:170px"><canvas id="chart-aitypes"></canvas></div>
+            <div id="ai-type-legend" class="mt-4 space-y-2 text-xs"></div>
+          </div>
+        </div>
+
+        <div class="card bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+            <h3 class="font-semibold text-sm">Provider &amp; model breakdown</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="bg-slate-50 dark:bg-slate-700/40 text-[11px] uppercase tracking-wider text-slate-400">
+                  <th class="text-left px-5 py-3 font-semibold">Provider / model</th>
+                  <th class="text-right px-4 py-3 font-semibold">Total</th>
+                  <th class="text-right px-4 py-3 font-semibold">Success</th>
+                  <th class="text-right px-4 py-3 font-semibold">Errors</th>
+                  <th class="text-right px-4 py-3 font-semibold">Success rate</th>
+                  <th class="text-right px-4 py-3 font-semibold">Cost</th>
+                </tr>
+              </thead>
+              <tbody id="ai-models-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+            <h3 class="font-semibold text-sm">Top errors</h3>
+          </div>
+          <div id="ai-errors" class="divide-y divide-slate-100 dark:divide-slate-700"></div>
+        </div>
+      </section>
+
+      <!-- ══ SUBSCRIPTIONS ══ -->
+      <section data-view="subs" class="view hidden space-y-5">
+        <div id="sb-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="card bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-semibold text-sm mb-1">Monthly spend per user</h3>
+            <p class="text-[11px] text-slate-400 mb-3">Latest snapshot of every sharing visitor</p>
+            <div style="position:relative;height:210px"><canvas id="chart-spend"></canvas></div>
+          </div>
+          <div class="card bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-semibold text-sm mb-1">Subscriptions per user</h3>
+            <p class="text-[11px] text-slate-400 mb-3">How many services people track</p>
+            <div style="position:relative;height:210px"><canvas id="chart-subcount"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+            <h3 class="font-semibold text-sm">Most tracked services</h3>
+            <span id="sb-services-count" class="text-xs text-slate-400"></span>
+          </div>
+          <div class="overflow-x-auto max-h-[460px] overflow-y-auto">
+            <table class="w-full text-sm">
+              <thead class="sticky top-0 bg-slate-50 dark:bg-slate-700/60 backdrop-blur">
+                <tr class="text-[11px] uppercase tracking-wider text-slate-400">
+                  <th class="text-left px-5 py-3 font-semibold">Service</th>
+                  <th class="text-right px-4 py-3 font-semibold">Users</th>
+                  <th class="text-right px-4 py-3 font-semibold">Avg price</th>
+                  <th class="text-right px-4 py-3 font-semibold">Total $/mo</th>
+                  <th class="text-left px-4 py-3 font-semibold w-32 hidden sm:table-cell">Share</th>
+                </tr>
+              </thead>
+              <tbody id="sb-services-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="card lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-semibold text-sm mb-3">Spend by category</h3>
+            <div style="position:relative;min-height:240px"><canvas id="chart-categories"></canvas></div>
+          </div>
+          <div class="card bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-semibold text-sm mb-3">Billing cycles</h3>
+            <div style="position:relative;height:170px"><canvas id="chart-cycles"></canvas></div>
+            <div id="sb-cycle-legend" class="mt-4 space-y-2 text-xs"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="card bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-semibold text-sm mb-3">Average spend trend</h3>
+            <div style="position:relative;height:200px"><canvas id="chart-spend-trend"></canvas></div>
+          </div>
+          <div class="card bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+              <h3 class="font-semibold text-sm">Spend by country</h3>
+            </div>
+            <div class="overflow-x-auto max-h-[260px] overflow-y-auto">
+              <table class="w-full text-sm">
+                <thead class="sticky top-0 bg-slate-50 dark:bg-slate-700/60">
+                  <tr class="text-[11px] uppercase tracking-wider text-slate-400">
+                    <th class="text-left px-5 py-3 font-semibold">Country</th>
+                    <th class="text-right px-4 py-3 font-semibold">Users</th>
+                    <th class="text-right px-4 py-3 font-semibold">Avg $/mo</th>
+                    <th class="text-right px-4 py-3 font-semibold">Total $/mo</th>
+                  </tr>
+                </thead>
+                <tbody id="sb-country-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══ LOGS ══ -->
+      <section data-view="logs" class="view hidden space-y-5">
+        <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-700 rounded-xl p-1 w-max">
+          <button onclick="setLogTab('ai')"     data-logtab="ai"     class="tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition">AI requests</button>
+          <button onclick="setLogTab('hits')"   data-logtab="hits"   class="tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition">Server hits</button>
+          <button onclick="setLogTab('errors')" data-logtab="errors" class="tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition">Errors</button>
+          <button onclick="setLogTab('links')"  data-logtab="links"  class="tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition">Short links</button>
+        </div>
+
+        <!-- AI logs -->
+        <div data-logpane="ai" class="logpane card bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div class="flex flex-wrap items-center gap-2 px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+            <h3 class="font-semibold text-sm mr-auto">AI request log</h3>
+            <select id="log-status" onchange="loadAiLogs(1)" class="text-xs border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 rounded-lg px-2 py-1.5">
+              <option value="all">All statuses</option><option value="success">Success</option><option value="error">Errors</option>
+            </select>
+            <select id="log-type" onchange="loadAiLogs(1)" class="text-xs border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 rounded-lg px-2 py-1.5">
+              <option value="all">All types</option>
+            </select>
+            <select id="log-provider" onchange="loadAiLogs(1)" class="text-xs border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 rounded-lg px-2 py-1.5">
+              <option value="all">All providers</option>
+            </select>
+            <select id="log-model" onchange="loadAiLogs(1)" class="text-xs border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 rounded-lg px-2 py-1.5">
+              <option value="all">All models</option>
+            </select>
+            <select id="log-size" onchange="loadAiLogs(1)" class="text-xs border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 rounded-lg px-2 py-1.5">
+              <option value="25" selected>25 / page</option><option value="50">50 / page</option><option value="100">100 / page</option><option value="250">250 / page</option>
+            </select>
+            <span id="ai-log-count" class="text-xs text-slate-400 bg-slate-100 dark:bg-slate-700 px-2.5 py-1 rounded-full font-medium">0</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="bg-slate-50 dark:bg-slate-700/40 text-[11px] uppercase tracking-wider text-slate-400">
+                  <th class="text-left px-4 py-3 font-semibold">Time</th>
+                  <th class="text-left px-4 py-3 font-semibold">Type</th>
+                  <th class="text-left px-4 py-3 font-semibold">Provider</th>
+                  <th class="text-left px-4 py-3 font-semibold">Model</th>
+                  <th class="text-left px-4 py-3 font-semibold hidden sm:table-cell">Key</th>
+                  <th class="text-left px-4 py-3 font-semibold">Status</th>
+                  <th class="text-left px-4 py-3 font-semibold hidden lg:table-cell">Error</th>
+                </tr>
+              </thead>
+              <tbody id="ai-logs-tbody"></tbody>
+            </table>
+          </div>
+          <div class="flex items-center justify-between px-5 py-3 border-t border-slate-200 dark:border-slate-700">
+            <span id="ai-logs-info" class="text-xs text-slate-400"></span>
+            <div class="flex items-center gap-1">
+              <button id="ai-logs-prev" onclick="loadAiLogs(aiLogsPage - 1)" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-600 disabled:opacity-40 transition">← Prev</button>
+              <button id="ai-logs-next" onclick="loadAiLogs(aiLogsPage + 1)" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-600 disabled:opacity-40 transition">Next →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Server hits -->
+        <div data-logpane="hits" class="logpane hidden card bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div class="flex flex-wrap items-center gap-2 px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+            <h3 class="font-semibold text-sm mr-auto">Server access log</h3>
+            <select id="hit-kind" onchange="loadHits(1)" class="text-xs border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 rounded-lg px-2 py-1.5">
+              <option value="all">All</option><option value="page">Pages</option><option value="api">API</option>
+            </select>
+            <label class="flex items-center gap-1.5 text-xs text-slate-500">
+              <input id="hit-bots" type="checkbox" onchange="loadHits(1)" class="rounded"/> Include bots
+            </label>
+            <span id="hit-count" class="text-xs text-slate-400 bg-slate-100 dark:bg-slate-700 px-2.5 py-1 rounded-full font-medium">0</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="bg-slate-50 dark:bg-slate-700/40 text-[11px] uppercase tracking-wider text-slate-400">
+                  <th class="text-left px-4 py-3 font-semibold">Time</th>
+                  <th class="text-left px-4 py-3 font-semibold">Path</th>
+                  <th class="text-left px-4 py-3 font-semibold hidden sm:table-cell">Feature</th>
+                  <th class="text-left px-4 py-3 font-semibold">Status</th>
+                  <th class="text-right px-4 py-3 font-semibold hidden sm:table-cell">Time</th>
+                  <th class="text-left px-4 py-3 font-semibold hidden md:table-cell">Country</th>
+                  <th class="text-left px-4 py-3 font-semibold hidden lg:table-cell">Device</th>
+                </tr>
+              </thead>
+              <tbody id="hits-tbody"></tbody>
+            </table>
+          </div>
+          <div class="flex items-center justify-between px-5 py-3 border-t border-slate-200 dark:border-slate-700">
+            <span id="hits-info" class="text-xs text-slate-400"></span>
+            <div class="flex items-center gap-1">
+              <button id="hits-prev" onclick="loadHits(hitsPage - 1)" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-600 disabled:opacity-40 transition">← Prev</button>
+              <button id="hits-next" onclick="loadHits(hitsPage + 1)" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-600 disabled:opacity-40 transition">Next →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Errors -->
+        <div data-logpane="errors" class="logpane hidden card bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+            <h3 class="font-semibold text-sm">Recent errors</h3>
+            <span id="err-count" class="text-xs text-slate-400 bg-slate-100 dark:bg-slate-700 px-2.5 py-1 rounded-full font-medium">0</span>
+          </div>
+          <div id="errors-list" class="divide-y divide-slate-100 dark:divide-slate-700"></div>
+        </div>
+
+        <!-- Short links -->
+        <div data-logpane="links" class="logpane hidden card bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+            <h3 class="font-semibold text-sm">Short links</h3>
+            <span id="links-count" class="text-xs text-slate-400 bg-slate-100 dark:bg-slate-700 px-2.5 py-1 rounded-full font-medium">0</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="bg-slate-50 dark:bg-slate-700/40 text-[11px] uppercase tracking-wider text-slate-400">
+                  <th class="text-left px-5 py-3 font-semibold">Short URL</th>
+                  <th class="text-left px-5 py-3 font-semibold hidden sm:table-cell">Data preview</th>
+                  <th class="text-left px-5 py-3 font-semibold">Created</th>
+                  <th class="px-5 py-3 w-12"></th>
+                </tr>
+              </thead>
+              <tbody id="links-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══ SETTINGS ══ -->
+      <section data-view="settings" class="view hidden space-y-5">
+        <div class="card bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center gap-2">
+            <h3 class="font-semibold text-sm">AI · Z.AI</h3>
+            <span id="ai-status-badge" class="ml-auto text-xs font-semibold"></span>
+          </div>
+          <div class="px-5 py-4 space-y-2">
+            <p id="ai-status-line" class="text-sm text-slate-600 dark:text-slate-300">–</p>
+            <form class="flex flex-wrap items-center gap-2" onsubmit="saveAiKey(event)" autocomplete="off">
+              <input id="ai-key-input" type="password" autocomplete="new-password" spellcheck="false" placeholder="Paste a Z.AI API key"
+                class="w-full text-sm font-mono border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#2a78d6]"/>
+              <button type="submit" class="px-3 py-1.5 text-xs font-semibold bg-[#2a78d6] hover:bg-[#256abf] text-white rounded-lg transition active:scale-95">Save key</button>
+              <button type="button" onclick="testAi()" class="px-3 py-1.5 text-xs font-semibold border border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition">Test</button>
+              <button type="button" id="ai-key-remove" onclick="removeAiKey()" class="hidden px-3 py-1.5 text-xs font-semibold border border-[#d03b3b]/50 text-[#d03b3b] hover:bg-[#d03b3b]/10 rounded-lg transition">Remove saved key</button>
+            </form>
+            <p id="ai-test-result" class="text-xs hidden"></p>
+            <p class="text-xs text-slate-400">Used for photo, text and voice import, auto-categories and tips. A key saved here is stored on the server and wins over <code>ZAI_API_KEY</code> in <code>api/.env</code>; it is never shown again. Model and endpoint come from <code>ZAI_MODEL</code> / <code>ZAI_BASE_URL</code>.</p>
+          </div>
+        </div>
+
+        <div class="card bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+            <h3 class="font-semibold text-sm">Data retention</h3>
+          </div>
+          <div class="px-5 py-4 flex flex-wrap items-center gap-3">
+            <label class="text-sm text-slate-600 dark:text-slate-300">Keep logs for</label>
+            <input id="settings-retention" type="number" min="1" max="365" value="30"
+              class="w-20 text-sm border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 rounded-lg px-3 py-1.5 text-center focus:outline-none focus:ring-2 focus:ring-[#2a78d6]"/>
+            <span class="text-sm text-slate-500">days</span>
+            <button onclick="saveSettings()" class="px-3 py-1.5 text-xs font-semibold bg-[#2a78d6] hover:bg-[#256abf] text-white rounded-lg transition active:scale-95">Save</button>
+            <span id="settings-saved" class="text-xs text-[#0ca30c] hidden">✓ Saved</span>
+            <p class="basis-full text-xs text-slate-400 mt-1">The newest subscription snapshot per visitor is always kept, so current-spend numbers survive pruning.</p>
+          </div>
+        </div>
+
+        <div class="card bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+            <h3 class="font-semibold text-sm">Database</h3>
+          </div>
+          <div id="db-info" class="px-5 py-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 text-sm"></div>
+        </div>
+
+        <div class="card bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+            <h3 class="font-semibold text-sm">Danger zone</h3>
+          </div>
+          <div class="px-5 py-4 flex flex-wrap gap-2">
+            <button onclick="clearLogs('analytics')"   class="px-3 py-1.5 text-xs font-semibold border border-[#ec835a]/50 text-[#c2410c] dark:text-[#ec835a] hover:bg-[#ec835a]/10 rounded-lg transition">Clear frontend events</button>
+            <button onclick="clearLogs('server_hits')" class="px-3 py-1.5 text-xs font-semibold border border-[#ec835a]/50 text-[#c2410c] dark:text-[#ec835a] hover:bg-[#ec835a]/10 rounded-lg transition">Clear server hits</button>
+            <button onclick="clearLogs('ai_requests')" class="px-3 py-1.5 text-xs font-semibold border border-[#ec835a]/50 text-[#c2410c] dark:text-[#ec835a] hover:bg-[#ec835a]/10 rounded-lg transition">Clear AI logs</button>
+            <button onclick="clearLogs('subs')"        class="px-3 py-1.5 text-xs font-semibold border border-[#ec835a]/50 text-[#c2410c] dark:text-[#ec835a] hover:bg-[#ec835a]/10 rounded-lg transition">Clear subscription snapshots</button>
+            <button onclick="clearLogs('visitors')"    class="px-3 py-1.5 text-xs font-semibold border border-[#ec835a]/50 text-[#c2410c] dark:text-[#ec835a] hover:bg-[#ec835a]/10 rounded-lg transition">Clear visitor profiles</button>
+            <button onclick="clearLogs('all')"         class="px-3 py-1.5 text-xs font-semibold border border-[#d03b3b]/50 text-[#d03b3b] hover:bg-[#d03b3b]/10 rounded-lg transition">Clear everything</button>
+          </div>
+        </div>
+      </section>
+
+      <p class="text-center text-xs text-slate-400 pb-2">Subify Admin · <span id="last-updated">–</span></p>
+    </main>
+  </div>
+</div>
+
+<!-- ── Visitor detail drawer ── -->
+<div id="visitor-modal" class="fixed inset-0 z-[60] hidden">
+  <div class="absolute inset-0 bg-black/40" onclick="closeVisitor()"></div>
+  <div class="absolute right-0 top-0 h-full w-full max-w-lg bg-white dark:bg-slate-800 shadow-2xl overflow-y-auto">
+    <div class="sticky top-0 bg-white/95 dark:bg-slate-800/95 backdrop-blur px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center gap-3">
+      <h3 class="font-bold text-sm">Visitor detail</h3>
+      <button onclick="closeVisitor()" class="ml-auto p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div id="visitor-body" class="p-5 space-y-5"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] hidden">
+  <div class="bg-slate-900 dark:bg-slate-700 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-xl"></div>
+</div>
+
+<script src="/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+Subify
+Copyright (c) 2026 Vladimir Mihalevich
+
+This product includes third-party software and assets, redistributed under
+`vendor/`. Provenance, versions and update instructions: `vendor/VENDOR.md`.
+
+================================================================================
+Tailwind CSS  —  vendor/tailwind/dashboard.css
+================================================================================
+
+Project:  https://tailwindcss.com
+Source:   compiled from the classes used by the admin panel, v3.4.17
+Version:  3.4.17, generated 2026-08-28
+Licence:  MIT — Copyright (c) Tailwind Labs, Inc.
+
+Not a download: the utilities the admin panel actually uses, compiled once and
+committed, in place of the Play CDN that compiled them in the browser on every
+load. Regeneration is described in scripts/build-dashboard-css.md.
+
+================================================================================
+Phosphor Icons  —  vendor/iconify/icons-ph.js
+================================================================================
+
+Project:  https://github.com/phosphor-icons/core
+Source:   https://api.iconify.design/ph.json (Iconify, https://iconify.design)
+Version:  icon set as of 2024-05-06, fetched 2026-08-28
+Licence:  MIT — Copyright (c) 2023 Phosphor Icons
+
+The file holds the SVG bodies of the 129 icons this app can draw, extracted from
+the Iconify API at build time by `scripts/fetch-vendor-icons.js`. The renderer
+beside it, `vendor/iconify/iconify-lite.js`, is original work, not a fork of the
+Iconify runtime.
+
+================================================================================
+Plus Jakarta Sans  —  vendor/fonts/plus-jakarta-sans/
+================================================================================
+
+Project:  https://github.com/tokotype/PlusJakartaSans
+Source:   https://fonts.gstatic.com/s/plusjakartasans/v12/ (Google Fonts)
+Version:  v12, variable weight axis 400-800, latin + latin-ext subsets
+Licence:  SIL Open Font License 1.1
+          Copyright (c) 2020 The Plus Jakarta Sans Project Authors
+
+================================================================================
+Manrope  —  vendor/fonts/manrope/
+================================================================================
+
+Project:  https://github.com/sharanda/manrope
+Source:   https://fonts.gstatic.com/s/manrope/v20/ (Google Fonts)
+Version:  v20, variable weight axis 400-800, cyrillic + cyrillic-ext subsets
+Licence:  SIL Open Font License 1.1
+          Copyright (c) 2018 The Manrope Project Authors
+
+Used for the Cyrillic ranges only: Plus Jakarta Sans contains no Cyrillic
+letters. See vendor/VENDOR.md.
+
+================================================================================
+flag-icons  —  vendor/flag-icons/
+================================================================================
+
+Project:  https://github.com/lipis/flag-icons
+Version:  7.2.3
+Licence:  MIT — Copyright (c) 2013 Panayiotis Lipiridis
+          Full text: vendor/flag-icons/LICENSE
+
+Thirteen 4x3 SVGs, unmodified. `flag-icons.css` is a subset of the upstream
+stylesheet covering only those thirteen.
+
+================================================================================
+lz-string  —  vendor/lz-string/lz-string.min.js
+================================================================================
+
+Project:  https://github.com/pieroxy/lz-string
+Version:  1.5.0
+Licence:  MIT — Copyright (c) 2013 pieroxy
+
+================================================================================
+Chart.js  —  vendor/chart.js/chart.umd.min.js
+================================================================================
+
+Project:  https://github.com/chartjs/Chart.js
+Version:  4.4.1
+Licence:  MIT — Copyright (c) 2014-2022 Chart.js Contributors
+
+================================================================================
+SheetJS Community Edition (xlsx)  —  vendor/xlsx/xlsx.full.min.js
+================================================================================
+
+Project:  https://git.sheetjs.com/sheetjs/sheetjs
+Version:  0.18.5
+Licence:  Apache License 2.0 — Copyright (c) 2012-present SheetJS LLC
+          Full text: https://www.apache.org/licenses/LICENSE-2.0
+
+================================================================================
+modern-screenshot  —  vendor/modern-screenshot/modern-screenshot.js
+================================================================================
+
+Project:  https://github.com/qq15725/modern-screenshot
+Version:  4.6.7
+Licence:  MIT — Copyright (c) 2022 qq15725
+
+================================================================================
+MIT License (applies to the MIT-licensed items above)
+================================================================================
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+================================================================================
+SIL Open Font License 1.1 (applies to the fonts above)
+================================================================================
+
+Full text: https://openfontlicense.org/open-font-license-official-text/
+
+PREAMBLE
+
+The goals of the Open Font License (OFL) are to stimulate worldwide development
+of collaborative font projects, to support the font creation efforts of academic
+and linguistic communities, and to provide a free and open framework in which
+fonts may be shared and improved in partnership with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and redistributed
+freely as long as they are not sold by themselves. The fonts, including any
+derivative works, can be bundled, embedded, redistributed and/or sold with any
+software provided that any reserved names are not used by derivative works. The
+fonts and derivatives, however, cannot be released under any other type of
+license. The requirement for fonts to remain under this license does not apply to
+any document created using the fonts or their derivatives.
+
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR
+OTHER RIGHT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL,
+OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER
+DEALINGS IN THE FONT SOFTWARE.

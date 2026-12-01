@@ -1,0 +1,72 @@
+# Subify — static frontend + reverse-proxy the API/admin to the api container.
+:80 {
+	encode zstd gzip
+
+	# ── Security headers ─────────────────────────────────────────────────────
+	# Applied to every response, including the proxied API.
+	#
+	# HSTS is deliberately absent: TLS terminates at the shared edge proxy, and
+	# that is where the policy for the whole domain belongs. Setting it here as
+	# well would emit a duplicate header on every response.
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Cross-Origin-Opener-Policy "same-origin"
+		# The app genuinely uses the camera (photo import) and the microphone
+		# (voice import); everything else is denied.
+		Permissions-Policy "camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()"
+		-Server
+	}
+
+	# CSP. script-src keeps 'unsafe-inline' because the UI is built with inline
+	# onclick handlers throughout — dropping it would break every button. It is
+	# still worth setting: object-src, base-uri, form-action and connect-src
+	# bound what an injection could reach or exfiltrate.
+	#
+	# frame-ancestors stays open on purpose — ?embed=true exists so the
+	# visualization can be embedded in someone else's page. The dashboard is
+	# locked down separately below.
+	# Every host this policy used to name is gone, because the app no longer
+	# talks to any of them: the icons, the typeface, the flags and the four
+	# libraries are all served from this origin now. A CDN in a policy is a
+	# promise that the app still works when that CDN does not answer, and it
+	# did not keep it — an ad blocker was enough to leave the interface with no
+	# icons at all.
+	header /* Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors *"
+
+	# Backend routes live in the Express api container (better-sqlite3).
+	@api path /api/* /dashboard /dashboard.js /health
+	handle @api {
+		# Admin surface: never framed, never indexed.
+		header /dashboard X-Frame-Options "DENY"
+		header /dashboard X-Robots-Tag "noindex, nofollow"
+		header /api/* X-Robots-Tag "noindex, nofollow"
+		reverse_proxy subify-api:3002
+	}
+
+	# Everything else: the static site (landing at /, app under /app/).
+	handle {
+		root * /srv
+
+		# Nothing here is content-hashed — file names stay the same across deploys,
+		# so "immutable" would pin users to an old build. The shell, the service
+		# worker and the manifest must always be re-checked; code and translations
+		# get ten minutes, which absorbs the burst of a page view without letting a
+		# deploy sit stale for long; images and icons get a month.
+		@shell {
+			path / *.html /app/sw.js /app/manifest.json
+		}
+		header @shell Cache-Control "no-cache"
+
+		@code {
+			path *.js *.css *.json
+			not path /app/sw.js /app/manifest.json
+		}
+		header @code Cache-Control "public, max-age=600"
+
+		@media path *.png *.jpg *.jpeg *.webp *.avif *.svg *.ico *.woff *.woff2
+		header @media Cache-Control "public, max-age=2592000"
+
+		file_server
+	}
+}

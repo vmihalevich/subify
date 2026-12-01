@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Subify — Узнайте, куда уходят ваши деньги каждый месяц</title>
+  <meta name="description" content="Бесплатный визуализатор подписок с 6 интерактивными графиками, AI-импортом, 15 валютами, 13 языками. Без регистрации."/>
+  <meta name="keywords" content="subscription tracker, subscription cost visualizer, monthly expenses, personal finance, treemap, budget tracker, saas spending"/>
+  <meta name="author" content="Vladimir Mihalevich"/>
+  <meta name="robots" content="index, follow"/>
+  <link rel="canonical" href="https://subify.nextwell.top/ru/"/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://subify.nextwell.top/ru/"/>
+  <meta property="og:site_name" content="Subify"/>
+  <meta property="og:title" content="Subify — Узнайте, куда уходят ваши деньги каждый месяц"/>
+  <meta property="og:description" content="Бесплатный визуализатор подписок с 6 интерактивными графиками, AI-импортом, 15 валютами, 13 языками. Без регистрации."/>
+  <meta property="og:image" content="https://subify.nextwell.top/icons/og-subify.jpg"/>
+  <meta property="og:image:type" content="image/jpeg"/>
+  <meta property="og:image:width" content="1200"/>
+  <meta property="og:image:height" content="630"/>
+  <meta property="og:image:alt" content="Subify app showing a colorful treemap of subscription costs"/>
+  <meta property="og:locale" content="ru_RU"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:title" content="Subify — Узнайте, куда уходят ваши деньги каждый месяц"/>
+  <meta name="twitter:description" content="Бесплатный визуализатор подписок с 6 интерактивными графиками, AI-импортом, 15 валютами, 13 языками. Без регистрации."/>
+  <meta name="twitter:image" content="https://subify.nextwell.top/icons/og-subify.jpg"/>
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png"/>
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png"/>
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png"/>
+  <meta name="theme-color" content="#f8f9fb" media="(prefers-color-scheme: light)"/>
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)"/>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebApplication","name":"Subify","url":"https://subify.nextwell.top/app/","description":"Track and visualize your subscription costs with 6 interactive visualizations, AI import, and 15 currencies.","applicationCategory":"FinanceApplication","operatingSystem":"All","browserRequirements":"Requires JavaScript. Works in all modern browsers.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Vladimir Mihalevich"}}
+  </script>
+  <!-- Font, icons and flags are vendored under /vendor and served from our own
+       origin — nothing here touches a third-party host. See vendor/VENDOR.md. -->
+  <link rel="stylesheet" href="/vendor/fonts/fonts.css"/>
+  <script src="/vendor/iconify/icons-ph.js"></script>
+  <script src="/vendor/iconify/iconify-lite.js"></script>
+  <link rel="stylesheet" href="/vendor/flag-icons/flag-icons.css"/>
+  <link rel="stylesheet" href="/landing.css"/>
+  <link rel="alternate" hreflang="x-default" href="https://subify.nextwell.top/"/>
+  <link rel="alternate" hreflang="en" href="https://subify.nextwell.top/"/>
+  <link rel="alternate" hreflang="ru" href="https://subify.nextwell.top/ru/"/>
+  <link rel="alternate" hreflang="de" href="https://subify.nextwell.top/de/"/>
+  <link rel="alternate" hreflang="es" href="https://subify.nextwell.top/es/"/>
+  <link rel="alternate" hreflang="fr" href="https://subify.nextwell.top/fr/"/>
+  <link rel="alternate" hreflang="it" href="https://subify.nextwell.top/it/"/>
+  <link rel="alternate" hreflang="pt" href="https://subify.nextwell.top/pt/"/>
+  <link rel="alternate" hreflang="pl" href="https://subify.nextwell.top/pl/"/>
+  <link rel="alternate" hreflang="tr" href="https://subify.nextwell.top/tr/"/>
+  <link rel="alternate" hreflang="uk" href="https://subify.nextwell.top/uk/"/>
+  <link rel="alternate" hreflang="zh" href="https://subify.nextwell.top/zh/"/>
+  <link rel="alternate" hreflang="ja" href="https://subify.nextwell.top/ja/"/>
+  <link rel="alternate" hreflang="ko" href="https://subify.nextwell.top/ko/"/>
+</head>
+<body>
+
+<!-- SVG noise filter -->
+<svg class="svg-defs" aria-hidden="true">
+  <defs>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+</svg>
+
+<!-- Grain overlay -->
+<div class="grain-overlay" aria-hidden="true"></div>
+
+<!-- Scroll progress bar -->
+<div class="scroll-progress" id="scroll-progress"></div>
+
+<!-- ═══ Nav ═══ -->
+<nav class="nav" id="nav">
+  <div class="nav-inner">
+    <a href="/" class="nav-brand">
+      <img src="/icons/icon.svg" alt="Subify" width="32" height="32"/>
+      Subify
+    </a>
+    <div class="nav-links">
+      <a href="#input" data-i18n="nav_features">Функции</a>
+      <a href="#viz" data-i18n="nav_viz">Визуализации</a>
+      <a href="#compare" data-i18n="nav_compare">Сравнение</a>
+      <a href="#privacy" data-i18n="nav_privacy">Приватность</a>
+    </div>
+    <div class="nav-actions">
+      <div class="lang-dd" id="lang-dd">
+        <button class="lang-btn" id="lang-btn" aria-label="Language">
+          <span class="iconify" data-icon="ph:globe-bold" data-width="17"></span>
+          <span id="lang-code">RU</span>
+          <span class="iconify chevron" data-icon="ph:caret-down-bold" data-width="12"></span>
+        </button>
+        <div class="lang-menu" id="lang-menu">
+          <a href="/" data-lang="en"><span class="fi fi-us"></span>English</a>
+          <a href="/ru/" data-lang="ru" class="active"><span class="fi fi-ru"></span>Русский</a>
+          <a href="/de/" data-lang="de"><span class="fi fi-de"></span>Deutsch</a>
+          <a href="/es/" data-lang="es"><span class="fi fi-es"></span>Español</a>
+          <a href="/fr/" data-lang="fr"><span class="fi fi-fr"></span>Français</a>
+          <a href="/it/" data-lang="it"><span class="fi fi-it"></span>Italiano</a>
+          <a href="/pt/" data-lang="pt"><span class="fi fi-pt"></span>Português</a>
+          <a href="/pl/" data-lang="pl"><span class="fi fi-pl"></span>Polski</a>
+          <a href="/tr/" data-lang="tr"><span class="fi fi-tr"></span>Türkçe</a>
+          <a href="/uk/" data-lang="uk"><span class="fi fi-ua"></span>Українська</a>
+          <a href="/zh/" data-lang="zh"><span class="fi fi-cn"></span>中文</a>
+          <a href="/ja/" data-lang="ja"><span class="fi fi-jp"></span>日本語</a>
+          <a href="/ko/" data-lang="ko"><span class="fi fi-kr"></span>한국어</a>
+        </div>
+      </div>
+      <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
+        <span class="iconify" data-icon="ph:sun-bold" data-width="18"></span>
+      </button>
+      <a href="/app/?lang=ru" class="nav-cta" data-i18n="nav_open">Открыть</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══ Hero ═══ -->
+<section class="hero">
+  <div class="hero-bg" aria-hidden="true">
+    <div class="gradient-mesh"></div>
+    <div class="dot-grid"></div>
+    <div class="hero-float-shape shape-1"></div>
+    <div class="hero-float-shape shape-2"></div>
+    <div class="hero-float-shape shape-3"></div>
+  </div>
+  <div class="container hero-content">
+    <div class="hero-text">
+      <div class="hero-badge">
+        <span class="iconify" data-icon="ph:sparkle-bold" data-width="14"></span>
+        <span data-i18n="hero_badge">Бесплатно · Приватно · Без регистрации</span>
+      </div>
+      <h1 data-i18n-html="hero_title">Узнайте, куда <em>уходят деньги</em> каждый месяц</h1>
+      <p class="hero-sub" data-i18n="hero_sub">Соберите все подписки в одном месте и мгновенно оцените полную картину расходов через 6 интерактивных визуализаций — от карты расходов до роевой диаграммы.</p>
+      <div class="hero-actions">
+        <a href="/app/?lang=ru" class="btn-primary btn-glow">
+          <span data-i18n="hero_cta">Открыть</span>
+          <span class="iconify" data-icon="ph:arrow-right-bold" data-width="18"></span>
+        </a>
+        <a href="#problem" class="btn-ghost" data-i18n="hero_more">Узнать больше</a>
+      </div>
+      <div class="hero-note">
+        <span class="iconify" data-icon="ph:shield-check-fill" data-width="14"></span>
+        <span data-i18n="hero_note">Все данные хранятся в вашем браузере. Ничего не покидает устройство.</span>
+      </div>
+    </div>
+    <div class="treemap-mockup" aria-hidden="true">
+      <div class="tm-glow"></div>
+      <div class="tm-cell c1"><span>Netflix</span><small>$17.99</small></div>
+      <div class="tm-cell c2"><span>Spotify</span><small>$11.99</small></div>
+      <div class="tm-cell c3"><span>iCloud+</span><small>$2.99</small></div>
+      <div class="tm-cell c4"><span>ChatGPT</span><small>$20.00</small></div>
+      <div class="tm-cell c5"><span>YouTube</span><small>$13.99</small></div>
+    </div>
+  </div>
+</section>
+
+<!-- Wave divider 1 -->
+<div class="wave-divider wave-1" aria-hidden="true">
+  <svg viewBox="0 0 1440 80" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 40C240 80 480 0 720 40C960 80 1200 0 1440 40V80H0V40Z" fill="var(--bg-3)"/>
+  </svg>
+</div>
+
+<!-- ═══ Problem ═══ -->
+<section class="section-alt" id="problem">
+  <div class="container text-center reveal reveal-scale">
+    <div class="section-label" data-i18n="prob_label">Проблема</div>
+    <h2 class="section-title" data-i18n="prob_title">На подписки уходит больше, чем вы думаете</h2>
+    <p class="section-desc" data-i18n="prob_text">Netflix, Spotify, ChatGPT, облачное хранилище, VPN, фитнес-приложение — каждая по отдельности кажется мелочью. Но вместе они могут составлять $50–200+ в месяц. Существующие трекеры либо требуют доступ к банку, либо слишком сложные, либо сами являются ещё одной платной подпиской.</p>
+  </div>
+</section>
+
+<!-- Wave divider 2 -->
+<div class="wave-divider wave-2" aria-hidden="true">
+  <svg viewBox="0 0 1440 80" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 40C360 0 720 80 1080 40C1260 20 1380 60 1440 40V0H0V40Z" fill="var(--bg-3)"/>
+  </svg>
+</div>
+
+<!-- ═══ Solution ═══ -->
+<section class="section" id="solution">
+  <div class="container text-center reveal reveal-scale">
+    <div class="section-label" data-i18n="sol_label">Решение</div>
+    <h2 class="section-title" data-i18n="sol_title">Все подписки. Одна понятная картина.</h2>
+    <p class="section-desc" data-i18n="sol_text">Subify позволяет собрать все подписки в одном месте менее чем за минуту и мгновенно увидеть полную картину расходов через 6 визуализаций — от карты расходов до роевой диаграммы и кругового пакета.</p>
+  </div>
+</section>
+
+<!-- ═══ Stats Counter ═══ -->
+<section class="stats-section" id="stats">
+  <div class="container">
+    <div class="stats-bar">
+      <div class="stat-item reveal">
+        <span class="stat-number" data-count="6">0</span>
+        <span class="stat-label" data-i18n="stat_viz">Визуализаций</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item reveal">
+        <span class="stat-number" data-count="150" data-suffix="+">0</span>
+        <span class="stat-label" data-i18n="stat_presets">Пресетов</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item reveal">
+        <span class="stat-number" data-count="15">0</span>
+        <span class="stat-label" data-i18n="stat_currencies">Валют</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item reveal">
+        <span class="stat-number" data-count="13">0</span>
+        <span class="stat-label" data-i18n="stat_languages">Языков</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Wave divider 3 -->
+<div class="wave-divider wave-3" aria-hidden="true">
+  <svg viewBox="0 0 1440 60" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 30C180 60 360 0 540 30C720 60 900 0 1080 30C1260 60 1380 0 1440 30V60H0V30Z" fill="var(--bg-3)"/>
+  </svg>
+</div>
+
+<!-- ═══ Input Methods ═══ -->
+<section class="section-alt" id="input">
+  <div class="container">
+    <div class="section-label reveal reveal-scale" data-i18n="inp_label">5 способов добавить</div>
+    <h2 class="section-title reveal reveal-scale" data-i18n="inp_title">Добавляйте подписки как удобно</h2>
+    <p class="section-desc text-center reveal reveal-scale" data-i18n="inp_sub">Вручную, из каталога, или доверьте всё ИИ — сфотографируйте, вставьте текст или просто продиктуйте.</p>
+    <div class="input-grid">
+      <div class="input-card glass-card reveal reveal-left" data-glow>
+        <div class="input-icon"><span class="iconify" data-icon="ph:pencil-simple-bold" data-width="24"></span></div>
+        <h3 data-i18n="inp_manual_t">Вручную</h3>
+        <p data-i18n="inp_manual_d">Введите название и цену. Логотип определяется автоматически по домену. Полный контроль над каждой деталью.</p>
+      </div>
+      <div class="input-card glass-card reveal reveal-right" data-glow>
+        <div class="input-icon"><span class="iconify" data-icon="ph:grid-four-bold" data-width="24"></span></div>
+        <h3 data-i18n="inp_preset_t">150+ шаблонов</h3>
+        <p data-i18n="inp_preset_d">Netflix, Spotify, ChatGPT, Adobe и 150+ сервисов в 19 категориях. Одно нажатие — подписка добавлена с ценой и логотипом.</p>
+      </div>
+      <div class="input-card glass-card ai-card reveal reveal-left" data-glow>
+        <div class="ai-badge">AI</div>
+        <div class="input-icon ai-icon"><span class="iconify" data-icon="ph:camera-bold" data-width="24"></span></div>
+        <h3 data-i18n="inp_photo_t">Распознавание фото</h3>
+        <p data-i18n="inp_photo_d">Сфотографируйте скриншот подписок или чек — ИИ мгновенно распознает названия, цены и валюты.</p>
+      </div>
+      <div class="input-card glass-card ai-card reveal reveal-right" data-glow>
+        <div class="ai-badge">AI</div>
+        <div class="input-icon ai-icon"><span class="iconify" data-icon="ph:text-aa-bold" data-width="24"></span></div>
+        <h3 data-i18n="inp_text_t">Анализ текста</h3>
+        <p data-i18n="inp_text_d">Вставьте любой текст с ценами — выписку из банка, письмо или заметки — ИИ автоматически извлечёт подписки.</p>
+      </div>
+      <div class="input-card glass-card ai-card reveal reveal-left" data-glow>
+        <div class="ai-badge">AI</div>
+        <div class="input-icon ai-icon"><span class="iconify" data-icon="ph:microphone-bold" data-width="24"></span></div>
+        <h3 data-i18n="inp_voice_t">Голосовой ввод</h3>
+        <p data-i18n="inp_voice_d">Просто скажите 'Netflix 15 долларов, Spotify 10, ChatGPT 20' — ИИ распознает и структурирует всё за вас.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Wave divider 4 -->
+<div class="wave-divider wave-4" aria-hidden="true">
+  <svg viewBox="0 0 1440 80" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 40C240 80 480 0 720 40C960 80 1200 0 1440 40V0H0V40Z" fill="var(--bg-3)"/>
+  </svg>
+</div>
+
+<!-- ═══ Visualizations ═══ -->
+<section class="section" id="viz">
+  <div class="container">
+    <div class="section-label reveal reveal-scale" data-i18n="viz_label">6 визуализаций</div>
+    <h2 class="section-title reveal reveal-scale" data-i18n="viz_title">Увидьте расходы, а не просто прочитайте</h2>
+    <p class="section-desc text-center reveal reveal-scale" data-i18n="viz_sub">Конкуренты показывают скучный список. Subify показывает карту расходов, где видно, что Netflix занимает четверть бюджета — вместо чтения строки в таблице.</p>
+    <div class="viz-grid">
+      <div class="viz-card glass-card reveal reveal-left" data-glow>
+        <div class="mini-viz mini-treemap"><div></div><div></div><div></div><div></div><div></div></div>
+        <h3 data-i18n="viz_treemap_t">Карта расходов</h3>
+        <p data-i18n="viz_treemap_d">Сетка прямоугольников, где размер ячейки равен стоимости. Самая дорогая подписка занимает больше всего места.</p>
+      </div>
+      <div class="viz-card glass-card reveal reveal-right" data-glow>
+        <div class="mini-viz mini-beeswarm"><div></div><div></div><div></div><div></div><div></div><div></div></div>
+        <h3 data-i18n="viz_beeswarm_t">Роевая диаграмма</h3>
+        <p data-i18n="viz_beeswarm_d">Точечная диаграмма, где подписки расположены вдоль оси стоимости. Кластеры выявляют паттерны расходов.</p>
+      </div>
+      <div class="viz-card glass-card reveal reveal-left" data-glow>
+        <div class="mini-viz mini-circlepack"><div class="cp-big"><div></div><div></div><div></div></div></div>
+        <h3 data-i18n="viz_circle_t">Круговой пакет</h3>
+        <p data-i18n="viz_circle_d">Иерархическая пузырьковая диаграмма. Вложенные круги показывают пропорции расходов одним взглядом.</p>
+      </div>
+      <div class="viz-card glass-card reveal reveal-right" data-glow>
+        <div class="mini-viz mini-trends"><div></div><div></div><div></div><div></div></div>
+        <h3 data-i18n="viz_trends_t">Тренды</h3>
+        <p data-i18n="viz_trends_d">Горизонтальная столбчатая диаграмма расходов по времени. Отслеживайте, как меняются траты от месяца к месяцу.</p>
+      </div>
+      <div class="viz-card glass-card reveal reveal-left" data-glow>
+        <div class="mini-viz mini-cats"><div class="donut"><div></div></div></div>
+        <h3 data-i18n="viz_cats_t">Категории</h3>
+        <p data-i18n="viz_cats_d">Кольцевая диаграмма по категориям — Стриминг, Музыка, Игры, ИИ и другие. Узнайте, какая категория доминирует.</p>
+      </div>
+      <div class="viz-card glass-card reveal reveal-right" data-glow>
+        <div class="mini-viz mini-table"><div></div><div></div><div></div><div></div></div>
+        <h3 data-i18n="viz_table_t">Таблица</h3>
+        <p data-i18n="viz_table_d">Классическая сортируемая таблица с итогами за месяц/год и процентами. Готовый для экспорта формат.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Wave divider 5 -->
+<div class="wave-divider wave-5" aria-hidden="true">
+  <svg viewBox="0 0 1440 80" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 40C240 0 480 80 720 40C960 0 1200 80 1440 40V80H0V40Z" fill="var(--bg-3)"/>
+  </svg>
+</div>
+
+<!-- ═══ Comparison ═══ -->
+<section class="section-alt" id="compare">
+  <div class="container">
+    <div class="section-label reveal reveal-scale" data-i18n="cmp_label">Почему Subify</div>
+    <h2 class="section-title reveal reveal-scale" data-i18n="cmp_title">В сравнении с аналогами</h2>
+    <div class="cmp-wrap reveal">
+      <table class="cmp-table">
+        <thead>
+          <tr>
+            <th data-i18n="cmp_feature">Функция</th>
+            <th class="cmp-hl">Subify</th>
+            <th>Rocket Money</th>
+            <th>Subscriptions</th>
+            <th>Bobby</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-i18n="cmp_price">Цена</td>
+            <td class="cmp-hl" data-i18n="cmp_free">Бесплатно навсегда</td>
+            <td>$3–12/mo</td>
+            <td>$1.49+</td>
+            <td>$2.49</td>
+          </tr>
+          <tr>
+            <td data-i18n="cmp_signup">Регистрация</td>
+            <td class="cmp-hl" data-i18n="cmp_no_signup">Не нужна</td>
+            <td data-i18n="cmp_required">Обязательна</td>
+            <td>Apple ID</td>
+            <td data-i18n="cmp_no">Нет</td>
+          </tr>
+          <tr>
+            <td data-i18n="cmp_bank">Доступ к банку</td>
+            <td class="cmp-hl" data-i18n="cmp_no_bank">Не нужен</td>
+            <td data-i18n="cmp_required2">Обязателен</td>
+            <td data-i18n="cmp_no2">Нет</td>
+            <td data-i18n="cmp_no3">Нет</td>
+          </tr>
+          <tr>
+            <td data-i18n="cmp_vizr">Визуализации</td>
+            <td class="cmp-hl" data-i18n="cmp_6viz">6 типов</td>
+            <td data-i18n="cmp_1list">1 (список)</td>
+            <td data-i18n="cmp_1list2">1 (список)</td>
+            <td data-i18n="cmp_1list3">1 (список)</td>
+          </tr>
+          <tr>
+            <td data-i18n="cmp_ai">ИИ-импорт</td>
+            <td class="cmp-hl" data-i18n="cmp_ai_val">Фото + голос + текст</td>
+            <td data-i18n="cmp_none">Нет</td>
+            <td data-i18n="cmp_none2">Нет</td>
+            <td data-i18n="cmp_none3">Нет</td>
+          </tr>
+          <tr>
+            <td data-i18n="cmp_curr">Валюты</td>
+            <td class="cmp-hl">15</td>
+            <td>~10</td>
+            <td>~30</td>
+            <td>~30</td>
+          </tr>
+          <tr>
+            <td data-i18n="cmp_langs">Языки</td>
+            <td class="cmp-hl">13</td>
+            <td>1 (EN)</td>
+            <td>~10</td>
+            <td>~5</td>
+          </tr>
+          <tr>
+            <td data-i18n="cmp_plat">Платформы</td>
+            <td class="cmp-hl" data-i18n="cmp_pwa">Любой браузер + PWA</td>
+            <td>iOS, Android</td>
+            <td>iOS</td>
+            <td>iOS</td>
+          </tr>
+          <tr>
+            <td data-i18n="cmp_priv">Приватность</td>
+            <td class="cmp-hl" data-i18n="cmp_local">100% локально</td>
+            <td data-i18n="cmp_cloud">Облако</td>
+            <td>iCloud</td>
+            <td>iCloud</td>
+          </tr>
+          <tr>
+            <td data-i18n="cmp_track">Отслеживание</td>
+            <td class="cmp-hl" data-i18n="cmp_no_track">Нет</td>
+            <td data-i18n="cmp_yes">Да</td>
+            <td data-i18n="cmp_yes2">Да</td>
+            <td data-i18n="cmp_no4">Нет</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- Wave divider 6 -->
+<div class="wave-divider wave-6" aria-hidden="true">
+  <svg viewBox="0 0 1440 80" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 40C360 80 720 0 1080 40C1260 60 1380 20 1440 40V0H0V40Z" fill="var(--bg-3)"/>
+  </svg>
+</div>
+
+<!-- ═══ Advantages ═══ -->
+<section class="section" id="advantages">
+  <div class="container">
+    <div class="section-label reveal reveal-scale" data-i18n="adv_label">Ключевые преимущества</div>
+    <h2 class="section-title reveal reveal-scale" data-i18n="adv_title">Почему выбирают Subify</h2>
+    <div class="adv-grid">
+      <div class="adv-card glass-card reveal reveal-left" data-glow>
+        <div class="adv-num">1</div>
+        <h3 data-i18n="adv_1_t">Полная приватность</h3>
+        <p data-i18n="adv_1_d">Данные никогда не покидают устройство. Без аккаунтов, без облака, без доступа к банку. Это калькулятор, а не финтех.</p>
+      </div>
+      <div class="adv-card glass-card reveal reveal-right" data-glow>
+        <div class="adv-num">2</div>
+        <h3 data-i18n="adv_2_t">Визуализация, а не список</h3>
+        <p data-i18n="adv_2_d">Конкуренты показывают скучный список. Subify показывает карту расходов, где сразу видно, что Netflix занимает четверть бюджета.</p>
+      </div>
+      <div class="adv-card glass-card reveal reveal-left" data-glow>
+        <div class="adv-num">3</div>
+        <h3 data-i18n="adv_3_t">ИИ-импорт за секунды</h3>
+        <p data-i18n="adv_3_d">Сфотографируйте скриншот подписок или продиктуйте 'Netflix 15 долларов, Spotify 10, ChatGPT 20' — готово.</p>
+      </div>
+      <div class="adv-card glass-card reveal reveal-right" data-glow>
+        <div class="adv-num">4</div>
+        <h3 data-i18n="adv_4_t">Без платных стен</h3>
+        <p data-i18n="adv_4_d">Никаких 'Премиум для разблокировки графиков'. Все функции доступны сразу и полностью бесплатно.</p>
+      </div>
+      <div class="adv-card glass-card reveal reveal-left" data-glow>
+        <div class="adv-num">5</div>
+        <h3 data-i18n="adv_5_t">Работает везде</h3>
+        <p data-i18n="adv_5_d">PWA, которое устанавливается на любой телефон, планшет или компьютер. Один URL — все платформы. Работает офлайн после первой загрузки.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Wave divider 7 -->
+<div class="wave-divider wave-7" aria-hidden="true">
+  <svg viewBox="0 0 1440 60" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 30C180 0 360 60 540 30C720 0 900 60 1080 30C1260 0 1380 60 1440 30V60H0V30Z" fill="var(--bg-3)"/>
+  </svg>
+</div>
+
+<!-- ═══ Features Row: Currency + Sharing + Reminders ═══ -->
+<section class="section-alt" id="more">
+  <div class="container">
+    <div class="features-trio">
+      <div class="trio-card glass-card reveal reveal-left" data-glow>
+        <div class="trio-icon"><span class="iconify" data-icon="ph:currency-circle-dollar-bold" data-width="28"></span></div>
+        <h3 data-i18n="curr_title">15 валют</h3>
+        <p data-i18n="curr_text">USD, EUR, GBP, RUB и ещё 11 с актуальными курсами. Каждая подписка хранит свою валюту — конвертация происходит на лету. Умное форматирование: $9.99, 999 ₽, ¥1,280.</p>
+      </div>
+      <div class="trio-card glass-card reveal reveal-right" data-glow>
+        <div class="trio-icon"><span class="iconify" data-icon="ph:share-network-bold" data-width="28"></span></div>
+        <h3 data-i18n="share_title">Шеринг и экспорт</h3>
+        <p data-i18n="share_text">Поделитесь ссылкой — подписки сжимаются в URL. Сохраните как PNG (2x Retina). Режим встраивания для сайтов. Полный бэкап в JSON со всеми настройками.</p>
+      </div>
+      <div class="trio-card glass-card reveal reveal-left" data-glow>
+        <div class="trio-icon"><span class="iconify" data-icon="ph:bell-ringing-bold" data-width="28"></span></div>
+        <h3 data-i18n="remind_title">Напоминания об оплате</h3>
+        <p data-i18n="remind_text">Укажите день оплаты для каждой подписки. Выберите, за сколько дней напоминать (0–30). Баннер показывает 'Сегодня', 'Завтра', 'Через 3 дня'. Отметьте как оплачено — сбросится на следующий цикл.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Wave divider 8 -->
+<div class="wave-divider wave-8" aria-hidden="true">
+  <svg viewBox="0 0 1440 80" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 40C240 80 480 0 720 40C960 80 1200 0 1440 40V0H0V40Z" fill="var(--bg-3)"/>
+  </svg>
+</div>
+
+<!-- ═══ Privacy ═══ -->
+<section class="section" id="privacy">
+  <div class="container">
+    <div class="privacy-inner reveal reveal-scale">
+      <div class="privacy-icon"><span class="iconify" data-icon="ph:lock-laminated-bold" data-width="28"></span></div>
+      <h2 data-i18n="priv_title">Ваши данные остаются вашими</h2>
+      <p data-i18n="priv_text">Subify хранит всё в локальном хранилище браузера. Без аккаунтов, без серверов, без отслеживания. Данные о подписках никогда не покидают ваше устройство.</p>
+      <div class="privacy-badges">
+        <span class="privacy-badge"><span class="iconify" data-icon="ph:database-bold" data-width="15"></span> <span data-i18n="priv_b1">Только локальное хранилище</span></span>
+        <span class="privacy-badge"><span class="iconify" data-icon="ph:user-bold" data-width="15"></span> <span data-i18n="priv_b2">Без регистрации</span></span>
+        <span class="privacy-badge"><span class="iconify" data-icon="ph:eye-slash-bold" data-width="15"></span> <span data-i18n="priv_b3">Без отслеживания</span></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Wave divider 9 -->
+<div class="wave-divider wave-9" aria-hidden="true">
+  <svg viewBox="0 0 1440 80" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 40C240 0 480 80 720 40C960 0 1200 80 1440 40V80H0V40Z" fill="var(--bg-3)"/>
+  </svg>
+</div>
+
+<!-- ═══ Languages & Themes ═══ -->
+<section class="section-alt" id="i18n-section">
+  <div class="container text-center reveal reveal-scale">
+    <div class="section-label" data-i18n="l10n_label">Глобальный</div>
+    <h2 class="section-title" data-i18n="l10n_title">13 языков, светлая и тёмная темы</h2>
+    <p class="section-desc" data-i18n="l10n_text">Автоматически определяет язык браузера. Переключайте вручную в любой момент. Светлая, тёмная и автоматическая темы с 12 градиентными цветами для подписок.</p>
+    <div class="lang-pills">
+      <span class="lang-pill"><span class="fi fi-us"></span>English</span>
+      <span class="lang-pill"><span class="fi fi-ru"></span>Русский</span>
+      <span class="lang-pill"><span class="fi fi-de"></span>Deutsch</span>
+      <span class="lang-pill"><span class="fi fi-es"></span>Español</span>
+      <span class="lang-pill"><span class="fi fi-fr"></span>Français</span>
+      <span class="lang-pill"><span class="fi fi-it"></span>Italiano</span>
+      <span class="lang-pill"><span class="fi fi-pt"></span>Português</span>
+      <span class="lang-pill"><span class="fi fi-pl"></span>Polski</span>
+      <span class="lang-pill"><span class="fi fi-tr"></span>Türkçe</span>
+      <span class="lang-pill"><span class="fi fi-ua"></span>Українська</span>
+      <span class="lang-pill"><span class="fi fi-cn"></span>中文</span>
+      <span class="lang-pill"><span class="fi fi-jp"></span>日本語</span>
+      <span class="lang-pill"><span class="fi fi-kr"></span>한국어</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ CTA ═══ -->
+<section class="section cta-section" id="cta">
+  <div class="cta-bg" aria-hidden="true">
+    <div class="cta-mesh"></div>
+    <div class="cta-float cta-float-1"></div>
+    <div class="cta-float cta-float-2"></div>
+    <div class="cta-float cta-float-3"></div>
+  </div>
+  <div class="container reveal reveal-scale">
+    <h2 data-i18n="cta_title">Начните отслеживать свои подписки</h2>
+    <p data-i18n="cta_sub">Займёт 30 секунд. Добавьте первую подписку и сразу увидьте визуализацию.</p>
+    <a href="/app/?lang=ru" class="btn-primary btn-lg btn-glow">
+      <span data-i18n="cta_btn">Открыть Subify — это бесплатно</span>
+      <span class="iconify" data-icon="ph:arrow-right-bold" data-width="18"></span>
+    </a>
+  </div>
+</section>
+
+<!-- ═══ Footer ═══ -->
+<footer>
+  <div class="container footer-top">
+    <div class="footer-about">
+      <a href="/" class="footer-brand">
+        <img src="/icons/icon.svg" alt="Subify" width="28" height="28"/>
+        Subify
+      </a>
+      <p data-i18n="footer_about">Бесплатный визуализатор подписок. Отслеживайте, анализируйте и смотрите, куда уходят ваши деньги каждый месяц.</p>
+    </div>
+    <div class="footer-col">
+      <h4 data-i18n="footer_product">Продукт</h4>
+      <ul>
+        <li><a href="#input" data-i18n="nav_features">Функции</a></li>
+        <li><a href="#viz" data-i18n="nav_viz">Визуализации</a></li>
+        <li><a href="#compare" data-i18n="nav_compare">Сравнение</a></li>
+        <li><a href="#privacy" data-i18n="nav_privacy">Приватность</a></li>
+        <li><a href="/app/?lang=ru" data-i18n="nav_open">Открыть</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4 data-i18n="footer_contact">Контакты</h4>
+      <ul>
+        <li><a href="https://mihalevich.dev" target="_blank" rel="noopener">mihalevich.dev</a></li>
+        <li><a href="https://github.com/misha-nicely" target="_blank" rel="noopener">GitHub</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span class="footer-copy">&copy; 2026 <a href="https://mihalevich.dev" target="_blank" rel="noopener">Vladimir Mihalevich</a></span>
+    <div class="footer-lang" id="footer-lang-dd">
+      <button class="footer-lang-btn" id="footer-lang-btn" aria-label="Language">
+        <span class="fi fi-ru" id="footer-lang-flag"></span>
+        <span id="footer-lang-code">Русский</span>
+        <span class="iconify chevron" data-icon="ph:caret-up-bold" data-width="12"></span>
+      </button>
+      <div class="footer-lang-menu" id="footer-lang-menu">
+        <a href="/" data-lang="en"><span class="fi fi-us"></span>English</a>
+        <a href="/ru/" data-lang="ru" class="active"><span class="fi fi-ru"></span>Русский</a>
+        <a href="/de/" data-lang="de"><span class="fi fi-de"></span>Deutsch</a>
+        <a href="/es/" data-lang="es"><span class="fi fi-es"></span>Español</a>
+        <a href="/fr/" data-lang="fr"><span class="fi fi-fr"></span>Français</a>
+        <a href="/it/" data-lang="it"><span class="fi fi-it"></span>Italiano</a>
+        <a href="/pt/" data-lang="pt"><span class="fi fi-pt"></span>Português</a>
+        <a href="/pl/" data-lang="pl"><span class="fi fi-pl"></span>Polski</a>
+        <a href="/tr/" data-lang="tr"><span class="fi fi-tr"></span>Türkçe</a>
+        <a href="/uk/" data-lang="uk"><span class="fi fi-ua"></span>Українська</a>
+        <a href="/zh/" data-lang="zh"><span class="fi fi-cn"></span>中文</a>
+        <a href="/ja/" data-lang="ja"><span class="fi fi-jp"></span>日本語</a>
+        <a href="/ko/" data-lang="ko"><span class="fi fi-kr"></span>한국어</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="/landing.js"></script>
+</body>
+</html>

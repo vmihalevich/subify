@@ -1,0 +1,35 @@
+# Environment variables — NEVER commit real keys
+api/.env
+.env
+.env.local
+.env.*.local
+
+# Logo cache (binary files, regenerated automatically)
+api/logo/
+api/logo-cache/
+
+# Node modules
+api/node_modules/
+node_modules/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Debug / temp
+*.log
+
+# Local databases (runtime state)
+api/db/*.db
+api/db/*.db-wal
+api/db/*.db-shm
+*.sqlite
+*.sqlite3
+
+# Local working notes
+CLAUDE.md
+AGENTS.md
+audit.md
+plan*.md

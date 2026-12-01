@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="tr" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Subify — Paranızın her ay nereye gittiğini görün</title>
+  <meta name="description" content="6 etkileşimli grafik, yapay zeka içe aktarımı, 15 para birimi, 13 dil ile ücretsiz abonelik maliyet görselleştiricisi. Kayıt gerektirmez."/>
+  <meta name="keywords" content="subscription tracker, subscription cost visualizer, monthly expenses, personal finance, treemap, budget tracker, saas spending"/>
+  <meta name="author" content="Vladimir Mihalevich"/>
+  <meta name="robots" content="index, follow"/>
+  <link rel="canonical" href="https://subify.nextwell.top/tr/"/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://subify.nextwell.top/tr/"/>
+  <meta property="og:site_name" content="Subify"/>
+  <meta property="og:title" content="Subify — Paranızın her ay nereye gittiğini görün"/>
+  <meta property="og:description" content="6 etkileşimli grafik, yapay zeka içe aktarımı, 15 para birimi, 13 dil ile ücretsiz abonelik maliyet görselleştiricisi. Kayıt gerektirmez."/>
+  <meta property="og:image" content="https://subify.nextwell.top/icons/og-subify.jpg"/>
+  <meta property="og:image:type" content="image/jpeg"/>
+  <meta property="og:image:width" content="1200"/>
+  <meta property="og:image:height" content="630"/>
+  <meta property="og:image:alt" content="Subify app showing a colorful treemap of subscription costs"/>
+  <meta property="og:locale" content="tr_TR"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:title" content="Subify — Paranızın her ay nereye gittiğini görün"/>
+  <meta name="twitter:description" content="6 etkileşimli grafik, yapay zeka içe aktarımı, 15 para birimi, 13 dil ile ücretsiz abonelik maliyet görselleştiricisi. Kayıt gerektirmez."/>
+  <meta name="twitter:image" content="https://subify.nextwell.top/icons/og-subify.jpg"/>
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png"/>
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png"/>
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png"/>
+  <meta name="theme-color" content="#f8f9fb" media="(prefers-color-scheme: light)"/>
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)"/>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebApplication","name":"Subify","url":"https://subify.nextwell.top/app/","description":"Track and visualize your subscription costs with 6 interactive visualizations, AI import, and 15 currencies.","applicationCategory":"FinanceApplication","operatingSystem":"All","browserRequirements":"Requires JavaScript. Works in all modern browsers.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Vladimir Mihalevich"}}
+  </script>
+  <!-- Font, icons and flags are vendored under /vendor and served from our own
+       origin — nothing here touches a third-party host. See vendor/VENDOR.md. -->
+  <link rel="stylesheet" href="/vendor/fonts/fonts.css"/>
+  <script src="/vendor/iconify/icons-ph.js"></script>
+  <script src="/vendor/iconify/iconify-lite.js"></script>
+  <link rel="stylesheet" href="/vendor/flag-icons/flag-icons.css"/>
+  <link rel="stylesheet" href="/landing.css"/>
+  <link rel="alternate" hreflang="x-default" href="https://subify.nextwell.top/"/>
+  <link rel="alternate" hreflang="en" href="https://subify.nextwell.top/"/>
+  <link rel="alternate" hreflang="ru" href="https://subify.nextwell.top/ru/"/>
+  <link rel="alternate" hreflang="de" href="https://subify.nextwell.top/de/"/>
+  <link rel="alternate" hreflang="es" href="https://subify.nextwell.top/es/"/>
+  <link rel="alternate" hreflang="fr" href="https://subify.nextwell.top/fr/"/>
+  <link rel="alternate" hreflang="it" href="https://subify.nextwell.top/it/"/>
+  <link rel="alternate" hreflang="pt" href="https://subify.nextwell.top/pt/"/>
+  <link rel="alternate" hreflang="pl" href="https://subify.nextwell.top/pl/"/>
+  <link rel="alternate" hreflang="tr" href="https://subify.nextwell.top/tr/"/>
+  <link rel="alternate" hreflang="uk" href="https://subify.nextwell.top/uk/"/>
+  <link rel="alternate" hreflang="zh" href="https://subify.nextwell.top/zh/"/>
+  <link rel="alternate" hreflang="ja" href="https://subify.nextwell.top/ja/"/>
+  <link rel="alternate" hreflang="ko" href="https://subify.nextwell.top/ko/"/>
+</head>
+<body>
+
+<!-- SVG noise filter -->
+<svg class="svg-defs" aria-hidden="true">
+  <defs>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+</svg>
+
+<!-- Grain overlay -->
+<div class="grain-overlay" aria-hidden="true"></div>
+
+<!-- Scroll progress bar -->
+<div class="scroll-progress" id="scroll-progress"></div>
+
+<!-- ═══ Nav ═══ -->
+<nav class="nav" id="nav">
+  <div class="nav-inner">
+    <a href="/" class="nav-brand">
+      <img src="/icons/icon.svg" alt="Subify" width="32" height="32"/>
+      Subify
+    </a>
+    <div class="nav-links">
+      <a href="#input" data-i18n="nav_features">Özellikler</a>
+      <a href="#viz" data-i18n="nav_viz">Görselleştirmeler</a>
+      <a href="#compare" data-i18n="nav_compare">Karşılaştırma</a>
+      <a href="#privacy" data-i18n="nav_privacy">Gizlilik</a>
+    </div>
+    <div class="nav-actions">
+      <div class="lang-dd" id="lang-dd">
+        <button class="lang-btn" id="lang-btn" aria-label="Language">
+          <span class="iconify" data-icon="ph:globe-bold" data-width="17"></span>
+          <span id="lang-code">TR</span>
+          <span class="iconify chevron" data-icon="ph:caret-down-bold" data-width="12"></span>
+        </button>
+        <div class="lang-menu" id="lang-menu">
+          <a href="/" data-lang="en"><span class="fi fi-us"></span>English</a>
+          <a href="/ru/" data-lang="ru"><span class="fi fi-ru"></span>Русский</a>
+          <a href="/de/" data-lang="de"><span class="fi fi-de"></span>Deutsch</a>
+          <a href="/es/" data-lang="es"><span class="fi fi-es"></span>Español</a>
+          <a href="/fr/" data-lang="fr"><span class="fi fi-fr"></span>Français</a>
+          <a href="/it/" data-lang="it"><span class="fi fi-it"></span>Italiano</a>
+          <a href="/pt/" data-lang="pt"><span class="fi fi-pt"></span>Português</a>
+          <a href="/pl/" data-lang="pl"><span class="fi fi-pl"></span>Polski</a>
+          <a href="/tr/" data-lang="tr" class="active"><span class="fi fi-tr"></span>Türkçe</a>
+          <a href="/uk/" data-lang="uk"><span class="fi fi-ua"></span>Українська</a>
+          <a href="/zh/" data-lang="zh"><span class="fi fi-cn"></span>中文</a>
+          <a href="/ja/" data-lang="ja"><span class="fi fi-jp"></span>日本語</a>
+          <a href="/ko/" data-lang="ko"><span class="fi fi-kr"></span>한국어</a>
+        </div>
+      </div>
+      <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
+        <span class="iconify" data-icon="ph:sun-bold" data-width="18"></span>
+      </button>
+      <a href="/app/?lang=tr" class="nav-cta" data-i18n="nav_open">Uygulamayı Aç</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══ Hero ═══ -->
+<section class="hero">
+  <div class="hero-bg" aria-hidden="true">
+    <div class="gradient-mesh"></div>
+    <div class="dot-grid"></div>
+    <div class="hero-float-shape shape-1"></div>
+    <div class="hero-float-shape shape-2"></div>
+    <div class="hero-float-shape shape-3"></div>
+  </div>
+  <div class="container hero-content">
+    <div class="hero-text">
+      <div class="hero-badge">
+        <span class="iconify" data-icon="ph:sparkle-bold" data-width="14"></span>
+        <span data-i18n="hero_badge">Ücretsiz · Gizli · Hesap gereksiz</span>
+      </div>
+      <h1 data-i18n-html="hero_title">Her ay <em>paranızın nereye gittiğini</em> görün</h1>
+      <p class="hero-sub" data-i18n="hero_sub">Tüm aboneliklerinizi tek bir yerde toplayın ve 6 interaktif görselleştirmeyle tam resmi anında görün — treemap ızgaralarından beeswarm grafiklerine.</p>
+      <div class="hero-actions">
+        <a href="/app/?lang=tr" class="btn-primary btn-glow">
+          <span data-i18n="hero_cta">Uygulamayı Aç</span>
+          <span class="iconify" data-icon="ph:arrow-right-bold" data-width="18"></span>
+        </a>
+        <a href="#problem" class="btn-ghost" data-i18n="hero_more">Daha fazla bilgi</a>
+      </div>
+      <div class="hero-note">
+        <span class="iconify" data-icon="ph:shield-check-fill" data-width="14"></span>
+        <span data-i18n="hero_note">Tüm veriler tarayıcınızda kalır. Hiçbir şey cihazınızdan çıkmaz.</span>
+      </div>
+    </div>
+    <div class="treemap-mockup" aria-hidden="true">
+      <div class="tm-glow"></div>
+      <div class="tm-cell c1"><span>Netflix</span><small>$17.99</small></div>
+      <div class="tm-cell c2"><span>Spotify</span><small>$11.99</small></div>
+      <div class="tm-cell c3"><span>iCloud+</span><small>$2.99</small></div>
+      <div class="tm-cell c4"><span>ChatGPT</span><small>$20.00</small></div>
+      <div class="tm-cell c5"><span>YouTube</span><small>$13.99</small></div>
+    </div>
+  </div>
+</section>
+
+<!-- Wave divider 1 -->
+<div class="wave-divider wave-1" aria-hidden="true">
+  <svg viewBox="0 0 1440 80" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 40C240 80 480 0 720 40C960 80 1200 0 1440 40V80H0V40Z" fill="var(--bg-3)"/>
+  </svg>
+</div>
+
+<!-- ═══ Problem ═══ -->
+<section class="section-alt" id="problem">
+  <div class="container text-center reveal reveal-scale">
+    <div class="section-label" data-i18n="prob_label">Sorun</div>
+    <h2 class="section-title" data-i18n="prob_title">Aboneliklere düşündüğünüzden fazla harcıyorsunuz</h2>
+    <p class="section-desc" data-i18n="prob_text">Netflix, Spotify, ChatGPT, bulut depolama, VPN, fitness uygulaması — her biri tek başına küçük görünür. Ama birlikte ayda $50–200+ bulabilir. Mevcut takipçiler ya banka erişimi ister, ya çok karmaşıktır, ya da kendileri başka bir ücretli aboneliktir.</p>
+  </div>
+</section>
+
+<!-- Wave divider 2 -->
+<div class="wave-divider wave-2" aria-hidden="true">
+  <svg viewBox="0 0 1440 80" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 40C360 0 720 80 1080 40C1260 20 1380 60 1440 40V0H0V40Z" fill="var(--bg-3)"/>
+  </svg>
+</div>
+
+<!-- ═══ Solution ═══ -->
+<section class="section" id="solution">
+  <div class="container text-center reveal reveal-scale">
+    <div class="section-label" data-i18n="sol_label">Çözüm</div>
+    <h2 class="section-title" data-i18n="sol_title">Tüm abonelikleriniz. Tek bir net görünüm.</h2>
+    <p class="section-desc" data-i18n="sol_text">Subify, tüm aboneliklerinizi bir dakikadan kısa sürede tek bir yerde toplamanızı ve toplam maliyeti 6 farklı görselleştirmeyle anında görmenizi sağlar — treemap'ten beeswarm grafiğine ve circle pack'e.</p>
+  </div>
+</section>
+
+<!-- ═══ Stats Counter ═══ -->
+<section class="stats-section" id="stats">
+  <div class="container">
+    <div class="stats-bar">
+      <div class="stat-item reveal">
+        <span class="stat-number" data-count="6">0</span>
+        <span class="stat-label" data-i18n="stat_viz">Görselleştirme</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item reveal">
+        <span class="stat-number" data-count="150" data-suffix="+">0</span>
+        <span class="stat-label" data-i18n="stat_presets">Şablon</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item reveal">
+        <span class="stat-number" data-count="15">0</span>
+        <span class="stat-label" data-i18n="stat_currencies">Para Birimi</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item reveal">
+        <span class="stat-number" data-count="13">0</span>
+        <span class="stat-label" data-i18n="stat_languages">Dil</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Wave divider 3 -->
+<div class="wave-divider wave-3" aria-hidden="true">
+  <svg viewBox="0 0 1440 60" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 30C180 60 360 0 540 30C720 60 900 0 1080 30C1260 60 1380 0 1440 30V60H0V30Z" fill="var(--bg-3)"/>
+  </svg>
+</div>
+
+<!-- ═══ Input Methods ═══ -->
+<section class="section-alt" id="input">
+  <div class="container">
+    <div class="section-label reveal reveal-scale" data-i18n="inp_label">5 ekleme yolu</div>
+    <h2 class="section-title reveal reveal-scale" data-i18n="inp_title">Abonelikleri istediğiniz şekilde ekleyin</h2>
+    <p class="section-desc text-center reveal reveal-scale" data-i18n="inp_sub">Manuel giriş, tek dokunuşla şablonlar veya yapay zekaya bırakın — fotoğraf çekin, metin yapıştırın veya konuşun.</p>
+    <div class="input-grid">
+      <div class="input-card glass-card reveal reveal-left" data-glow>
+        <div class="input-icon"><span class="iconify" data-icon="ph:pencil-simple-bold" data-width="24"></span></div>
+        <h3 data-i18n="inp_manual_t">Manuel giriş</h3>
+        <p data-i18n="inp_manual_d">Ad ve fiyat yazın. Logo alan adına göre otomatik algılanır. Her detay üzerinde tam kontrol.</p>
+      </div>
+      <div class="input-card glass-card reveal reveal-right" data-glow>
+        <div class="input-icon"><span class="iconify" data-icon="ph:grid-four-bold" data-width="24"></span></div>
+        <h3 data-i18n="inp_preset_t">150+ şablon</h3>
+        <p data-i18n="inp_preset_d">Netflix, Spotify, ChatGPT, Adobe ve 19 kategoride 150+ hizmet. Fiyatlar ve logolarla tek dokunuşla ekleyin.</p>
+      </div>
+      <div class="input-card glass-card ai-card reveal reveal-left" data-glow>
+        <div class="ai-badge">AI</div>
+        <div class="input-icon ai-icon"><span class="iconify" data-icon="ph:camera-bold" data-width="24"></span></div>
+        <h3 data-i18n="inp_photo_t">Fotoğraf tanıma</h3>
+        <p data-i18n="inp_photo_d">Aboneliklerinizin ekran görüntüsünü veya fiş fotoğrafını çekin — yapay zeka adları, fiyatları ve para birimlerini anında tanır.</p>
+      </div>
+      <div class="input-card glass-card ai-card reveal reveal-right" data-glow>
+        <div class="ai-badge">AI</div>
+        <div class="input-icon ai-icon"><span class="iconify" data-icon="ph:text-aa-bold" data-width="24"></span></div>
+        <h3 data-i18n="inp_text_t">Metin analizi</h3>
+        <p data-i18n="inp_text_d">Fiyat içeren herhangi bir metin yapıştırın — banka ekstresi, e-posta veya notlar — yapay zeka abonelikleri otomatik çıkarır.</p>
+      </div>
+      <div class="input-card glass-card ai-card reveal reveal-left" data-glow>
+        <div class="ai-badge">AI</div>
+        <div class="input-icon ai-icon"><span class="iconify" data-icon="ph:microphone-bold" data-width="24"></span></div>
+        <h3 data-i18n="inp_voice_t">Sesli giriş</h3>
+        <p data-i18n="inp_voice_d">Sadece "Netflix 15 dolar, Spotify 10, ChatGPT 20" deyin — yapay zeka her şeyi tanır ve yapılandırır.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Wave divider 4 -->
+<div class="wave-divider wave-4" aria-hidden="true">
+  <svg viewBox="0 0 1440 80" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 40C240 80 480 0 720 40C960 80 1200 0 1440 40V0H0V40Z" fill="var(--bg-3)"/>
+  </svg>
+</div>
+
+<!-- ═══ Visualizations ═══ -->
+<section class="section" id="viz">
+  <div class="container">
+    <div class="section-label reveal reveal-scale" data-i18n="viz_label">6 görselleştirme</div>
+    <h2 class="section-title reveal reveal-scale" data-i18n="viz_title">Harcamalarınızı görün, sadece okumayın</h2>
+    <p class="section-desc text-center reveal reveal-scale" data-i18n="viz_sub">Rakipler sıkıcı bir liste gösterir. Subify, Netflix'in harcamalarınızın dörtte birini kapladığını gördüğünüz bir treemap gösterir — bir tablo satırında okumak yerine.</p>
+    <div class="viz-grid">
+      <div class="viz-card glass-card reveal reveal-left" data-glow>
+        <div class="mini-viz mini-treemap"><div></div><div></div><div></div><div></div><div></div></div>
+        <h3 data-i18n="viz_treemap_t">Treemap</h3>
+        <p data-i18n="viz_treemap_d">Hücre boyutunun maliyete eşit olduğu dikdörtgen ızgara. En pahalı abonelik en fazla yer kaplar.</p>
+      </div>
+      <div class="viz-card glass-card reveal reveal-right" data-glow>
+        <div class="mini-viz mini-beeswarm"><div></div><div></div><div></div><div></div><div></div><div></div></div>
+        <h3 data-i18n="viz_beeswarm_t">Beeswarm</h3>
+        <p data-i18n="viz_beeswarm_d">Aboneliklerin maliyet ekseni boyunca konumlandığı nokta grafiği. Kümeler harcama kalıplarını ortaya çıkarır.</p>
+      </div>
+      <div class="viz-card glass-card reveal reveal-left" data-glow>
+        <div class="mini-viz mini-circlepack"><div class="cp-big"><div></div><div></div><div></div></div></div>
+        <h3 data-i18n="viz_circle_t">Circle Pack</h3>
+        <p data-i18n="viz_circle_d">Hiyerarşik balon grafiği. İç içe daireler orantılı harcamayı bir bakışta gösterir.</p>
+      </div>
+      <div class="viz-card glass-card reveal reveal-right" data-glow>
+        <div class="mini-viz mini-trends"><div></div><div></div><div></div><div></div></div>
+        <h3 data-i18n="viz_trends_t">Trendler</h3>
+        <p data-i18n="viz_trends_d">Zamana göre harcamaların yatay çubuk grafiği. Maliyetlerin aydan aya nasıl değiştiğini takip edin.</p>
+      </div>
+      <div class="viz-card glass-card reveal reveal-left" data-glow>
+        <div class="mini-viz mini-cats"><div class="donut"><div></div></div></div>
+        <h3 data-i18n="viz_cats_t">Kategoriler</h3>
+        <p data-i18n="viz_cats_d">Kategorilere göre halka grafiği — Streaming, Müzik, Oyun, Yapay Zeka ve daha fazlası. Hangi kategorinin baskın olduğunu görün.</p>
+      </div>
+      <div class="viz-card glass-card reveal reveal-right" data-glow>
+        <div class="mini-viz mini-table"><div></div><div></div><div></div><div></div></div>
+        <h3 data-i18n="viz_table_t">Tablo</h3>
+        <p data-i18n="viz_table_d">Aylık/yıllık toplamlar ve yüzdeliklerle klasik sıralanabilir tablo. Dışa aktarmaya hazır veri görünümü.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Wave divider 5 -->
+<div class="wave-divider wave-5" aria-hidden="true">
+  <svg viewBox="0 0 1440 80" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 40C240 0 480 80 720 40C960 0 1200 80 1440 40V80H0V40Z" fill="var(--bg-3)"/>
+  </svg>
+</div>
+
+<!-- ═══ Comparison ═══ -->
+<section class="section-alt" id="compare">
+  <div class="container">
+    <div class="section-label reveal reveal-scale" data-i18n="cmp_label">Neden Subify</div>
+    <h2 class="section-title reveal reveal-scale" data-i18n="cmp_title">Alternatiflerle karşılaştırma</h2>
+    <div class="cmp-wrap reveal">
+      <table class="cmp-table">
+        <thead>
+          <tr>
+            <th data-i18n="cmp_feature">Özellik</th>
+            <th class="cmp-hl">Subify</th>
+            <th>Rocket Money</th>
+            <th>Subscriptions</th>
+            <th>Bobby</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-i18n="cmp_price">Fiyat</td>
+            <td class="cmp-hl" data-i18n="cmp_free">Sonsuza kadar ücretsiz</td>
+            <td>$3–12/mo</td>
+            <td>$1.49+</td>
+            <td>$2.49</td>
+          </tr>
+          <tr>
+            <td data-i18n="cmp_signup">Kayıt</td>
+            <td class="cmp-hl" data-i18n="cmp_no_signup">Gerekli değil</td>
+            <td data-i18n="cmp_required">Zorunlu</td>
+            <td>Apple ID</td>
+            <td data-i18n="cmp_no">Hayır</td>
+          </tr>
+          <tr>
+            <td data-i18n="cmp_bank">Banka erişimi</td>
+            <td class="cmp-hl" data-i18n="cmp_no_bank">Gerekli değil</td>
+            <td data-i18n="cmp_required2">Zorunlu</td>
+            <td data-i18n="cmp_no2">Hayır</td>
+            <td data-i18n="cmp_no3">Hayır</td>
+          </tr>
+          <tr>
+            <td data-i18n="cmp_vizr">Görselleştirmeler</td>
+            <td class="cmp-hl" data-i18n="cmp_6viz">6 tür</td>
+            <td data-i18n="cmp_1list">1 (liste)</td>
+            <td data-i18n="cmp_1list2">1 (liste)</td>
+            <td data-i18n="cmp_1list3">1 (liste)</td>
+          </tr>
+          <tr>
+            <td data-i18n="cmp_ai">Yapay zeka içe aktarma</td>
+            <td class="cmp-hl" data-i18n="cmp_ai_val">Fotoğraf + ses + metin</td>
+            <td data-i18n="cmp_none">Hayır</td>
+            <td data-i18n="cmp_none2">Hayır</td>
+            <td data-i18n="cmp_none3">Hayır</td>
+          </tr>
+          <tr>
+            <td data-i18n="cmp_curr">Para birimleri</td>
+            <td class="cmp-hl">15</td>
+            <td>~10</td>
+            <td>~30</td>
+            <td>~30</td>
+          </tr>
+          <tr>
+            <td data-i18n="cmp_langs">Diller</td>
+            <td class="cmp-hl">13</td>
+            <td>1 (EN)</td>
+            <td>~10</td>
+            <td>~5</td>
+          </tr>
+          <tr>
+            <td data-i18n="cmp_plat">Platformlar</td>
+            <td class="cmp-hl" data-i18n="cmp_pwa">Her tarayıcı + PWA</td>
+            <td>iOS, Android</td>
+            <td>iOS</td>
+            <td>iOS</td>
+          </tr>
+          <tr>
+            <td data-i18n="cmp_priv">Gizlilik</td>
+            <td class="cmp-hl" data-i18n="cmp_local">%100 yerel</td>
+            <td data-i18n="cmp_cloud">Bulut</td>
+            <td>iCloud</td>
+            <td>iCloud</td>
+          </tr>
+          <tr>
+            <td data-i18n="cmp_track">İzleme</td>
+            <td class="cmp-hl" data-i18n="cmp_no_track">Yok</td>
+            <td data-i18n="cmp_yes">Evet</td>
+            <td data-i18n="cmp_yes2">Evet</td>
+            <td data-i18n="cmp_no4">Hayır</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- Wave divider 6 -->
+<div class="wave-divider wave-6" aria-hidden="true">
+  <svg viewBox="0 0 1440 80" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 40C360 80 720 0 1080 40C1260 60 1380 20 1440 40V0H0V40Z" fill="var(--bg-3)"/>
+  </svg>
+</div>
+
+<!-- ═══ Advantages ═══ -->
+<section class="section" id="advantages">
+  <div class="container">
+    <div class="section-label reveal reveal-scale" data-i18n="adv_label">Temel avantajlar</div>
+    <h2 class="section-title reveal reveal-scale" data-i18n="adv_title">İnsanlar neden Subify'ı seçiyor</h2>
+    <div class="adv-grid">
+      <div class="adv-card glass-card reveal reveal-left" data-glow>
+        <div class="adv-num">1</div>
+        <h3 data-i18n="adv_1_t">Tam gizlilik</h3>
+        <p data-i18n="adv_1_d">Veriler cihazınızdan asla çıkmaz. Hesap yok, bulut yok, banka erişimi yok. Bu bir hesap makinesi, fintech değil.</p>
+      </div>
+      <div class="adv-card glass-card reveal reveal-right" data-glow>
+        <div class="adv-num">2</div>
+        <h3 data-i18n="adv_2_t">Görselleştirme, liste değil</h3>
+        <p data-i18n="adv_2_d">Rakipler sıkıcı bir liste gösterir. Subify, Netflix'in harcamaların dörtte birini kapladığını bir bakışta gördüğünüz bir treemap gösterir.</p>
+      </div>
+      <div class="adv-card glass-card reveal reveal-left" data-glow>
+        <div class="adv-num">3</div>
+        <h3 data-i18n="adv_3_t">Saniyeler içinde yapay zeka içe aktarma</h3>
+        <p data-i18n="adv_3_d">Aboneliklerinizin ekran görüntüsünü çekin veya "Netflix 15 dolar, Spotify 10, ChatGPT 20" dikte edin — bitti.</p>
+      </div>
+      <div class="adv-card glass-card reveal reveal-right" data-glow>
+        <div class="adv-num">4</div>
+        <h3 data-i18n="adv_4_t">Ödeme duvarı yok</h3>
+        <p data-i18n="adv_4_d">"Grafikleri açmak için Premium" yok. Her özellik anında ve tamamen ücretsiz kullanılabilir.</p>
+      </div>
+      <div class="adv-card glass-card reveal reveal-left" data-glow>
+        <div class="adv-num">5</div>
+        <h3 data-i18n="adv_5_t">Her yerde çalışır</h3>
+        <p data-i18n="adv_5_d">Her telefona, tablete veya bilgisayara yüklenebilen bir PWA. Tek URL — tüm platformlar. İlk yüklemeden sonra çevrimdışı çalışır.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Wave divider 7 -->
+<div class="wave-divider wave-7" aria-hidden="true">
+  <svg viewBox="0 0 1440 60" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 30C180 0 360 60 540 30C720 0 900 60 1080 30C1260 0 1380 60 1440 30V60H0V30Z" fill="var(--bg-3)"/>
+  </svg>
+</div>
+
+<!-- ═══ Features Row: Currency + Sharing + Reminders ═══ -->
+<section class="section-alt" id="more">
+  <div class="container">
+    <div class="features-trio">
+      <div class="trio-card glass-card reveal reveal-left" data-glow>
+        <div class="trio-icon"><span class="iconify" data-icon="ph:currency-circle-dollar-bold" data-width="28"></span></div>
+        <h3 data-i18n="curr_title">15 para birimi</h3>
+        <p data-i18n="curr_text">USD, EUR, GBP, RUB ve canlı döviz kurlarıyla 11 tane daha. Her abonelik orijinal para birimini korur — dönüştürme anında gerçekleşir. Akıllı biçimlendirme: $9.99, 999 ₽, ¥1,280.</p>
+      </div>
+      <div class="trio-card glass-card reveal reveal-right" data-glow>
+        <div class="trio-icon"><span class="iconify" data-icon="ph:share-network-bold" data-width="28"></span></div>
+        <h3 data-i18n="share_title">Paylaşım ve dışa aktarma</h3>
+        <p data-i18n="share_text">Bir bağlantı paylaşın — abonelikler bir URL'ye sıkıştırılır. PNG görüntü olarak kaydedin (2x Retina). Web siteleri için gömme modu. Tüm ayarlarla eksiksiz JSON yedekleme.</p>
+      </div>
+      <div class="trio-card glass-card reveal reveal-left" data-glow>
+        <div class="trio-icon"><span class="iconify" data-icon="ph:bell-ringing-bold" data-width="28"></span></div>
+        <h3 data-i18n="remind_title">Ödeme hatırlatıcıları</h3>
+        <p data-i18n="remind_text">Her abonelik için ödeme günü belirleyin. Kaç gün önce hatırlatılacağını seçin (0–30). Banner "Bugün", "Yarın", "3 gün içinde" gösterir. Ödendi olarak işaretle — sonraki döngüyü sıfırlar.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Wave divider 8 -->
+<div class="wave-divider wave-8" aria-hidden="true">
+  <svg viewBox="0 0 1440 80" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 40C240 80 480 0 720 40C960 80 1200 0 1440 40V0H0V40Z" fill="var(--bg-3)"/>
+  </svg>
+</div>
+
+<!-- ═══ Privacy ═══ -->
+<section class="section" id="privacy">
+  <div class="container">
+    <div class="privacy-inner reveal reveal-scale">
+      <div class="privacy-icon"><span class="iconify" data-icon="ph:lock-laminated-bold" data-width="28"></span></div>
+      <h2 data-i18n="priv_title">Verileriniz sizin kalır</h2>
+      <p data-i18n="priv_text">Subify her şeyi tarayıcınızın yerel deposunda saklar. Hesap yok, sunucu yok, izleme yok. Abonelik verileriniz cihazınızdan asla çıkmaz.</p>
+      <div class="privacy-badges">
+        <span class="privacy-badge"><span class="iconify" data-icon="ph:database-bold" data-width="15"></span> <span data-i18n="priv_b1">Yalnızca yerel depolama</span></span>
+        <span class="privacy-badge"><span class="iconify" data-icon="ph:user-bold" data-width="15"></span> <span data-i18n="priv_b2">Kayıt gereksiz</span></span>
+        <span class="privacy-badge"><span class="iconify" data-icon="ph:eye-slash-bold" data-width="15"></span> <span data-i18n="priv_b3">İzleme yok</span></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Wave divider 9 -->
+<div class="wave-divider wave-9" aria-hidden="true">
+  <svg viewBox="0 0 1440 80" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 40C240 0 480 80 720 40C960 0 1200 80 1440 40V80H0V40Z" fill="var(--bg-3)"/>
+  </svg>
+</div>
+
+<!-- ═══ Languages & Themes ═══ -->
+<section class="section-alt" id="i18n-section">
+  <div class="container text-center reveal reveal-scale">
+    <div class="section-label" data-i18n="l10n_label">Global</div>
+    <h2 class="section-title" data-i18n="l10n_title">13 dil, açık ve koyu tema</h2>
+    <p class="section-desc" data-i18n="l10n_text">Tarayıcı dilinizi otomatik algılar. İstediğiniz zaman manuel değiştirin. Abonelikler için 12 gradyan renkle açık, koyu ve otomatik tema.</p>
+    <div class="lang-pills">
+      <span class="lang-pill"><span class="fi fi-us"></span>English</span>
+      <span class="lang-pill"><span class="fi fi-ru"></span>Русский</span>
+      <span class="lang-pill"><span class="fi fi-de"></span>Deutsch</span>
+      <span class="lang-pill"><span class="fi fi-es"></span>Español</span>
+      <span class="lang-pill"><span class="fi fi-fr"></span>Français</span>
+      <span class="lang-pill"><span class="fi fi-it"></span>Italiano</span>
+      <span class="lang-pill"><span class="fi fi-pt"></span>Português</span>
+      <span class="lang-pill"><span class="fi fi-pl"></span>Polski</span>
+      <span class="lang-pill"><span class="fi fi-tr"></span>Türkçe</span>
+      <span class="lang-pill"><span class="fi fi-ua"></span>Українська</span>
+      <span class="lang-pill"><span class="fi fi-cn"></span>中文</span>
+      <span class="lang-pill"><span class="fi fi-jp"></span>日本語</span>
+      <span class="lang-pill"><span class="fi fi-kr"></span>한국어</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ CTA ═══ -->
+<section class="section cta-section" id="cta">
+  <div class="cta-bg" aria-hidden="true">
+    <div class="cta-mesh"></div>
+    <div class="cta-float cta-float-1"></div>
+    <div class="cta-float cta-float-2"></div>
+    <div class="cta-float cta-float-3"></div>
+  </div>
+  <div class="container reveal reveal-scale">
+    <h2 data-i18n="cta_title">Aboneliklerinizi takip etmeye başlayın</h2>
+    <p data-i18n="cta_sub">30 saniye sürer. İlk aboneliğinizi ekleyin ve görselleştirmeyi anında görün.</p>
+    <a href="/app/?lang=tr" class="btn-primary btn-lg btn-glow">
+      <span data-i18n="cta_btn">Subify'ı Aç — ücretsiz</span>
+      <span class="iconify" data-icon="ph:arrow-right-bold" data-width="18"></span>
+    </a>
+  </div>
+</section>
+
+<!-- ═══ Footer ═══ -->
+<footer>
+  <div class="container footer-top">
+    <div class="footer-about">
+      <a href="/" class="footer-brand">
+        <img src="/icons/icon.svg" alt="Subify" width="28" height="28"/>
+        Subify
+      </a>
+      <p data-i18n="footer_about">Ücretsiz abonelik maliyet görselleştiricisi. Paranızın her ay nereye gittiğini takip edin, analiz edin ve görün.</p>
+    </div>
+    <div class="footer-col">
+      <h4 data-i18n="footer_product">Ürün</h4>
+      <ul>
+        <li><a href="#input" data-i18n="nav_features">Özellikler</a></li>
+        <li><a href="#viz" data-i18n="nav_viz">Görselleştirmeler</a></li>
+        <li><a href="#compare" data-i18n="nav_compare">Karşılaştırma</a></li>
+        <li><a href="#privacy" data-i18n="nav_privacy">Gizlilik</a></li>
+        <li><a href="/app/?lang=tr" data-i18n="nav_open">Uygulamayı Aç</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4 data-i18n="footer_contact">İletişim</h4>
+      <ul>
+        <li><a href="https://mihalevich.dev" target="_blank" rel="noopener">mihalevich.dev</a></li>
+        <li><a href="https://github.com/misha-nicely" target="_blank" rel="noopener">GitHub</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span class="footer-copy">&copy; 2026 <a href="https://mihalevich.dev" target="_blank" rel="noopener">Vladimir Mihalevich</a></span>
+    <div class="footer-lang" id="footer-lang-dd">
+      <button class="footer-lang-btn" id="footer-lang-btn" aria-label="Language">
+        <span class="fi fi-tr" id="footer-lang-flag"></span>
+        <span id="footer-lang-code">Türkçe</span>
+        <span class="iconify chevron" data-icon="ph:caret-up-bold" data-width="12"></span>
+      </button>
+      <div class="footer-lang-menu" id="footer-lang-menu">
+        <a href="/" data-lang="en"><span class="fi fi-us"></span>English</a>
+        <a href="/ru/" data-lang="ru"><span class="fi fi-ru"></span>Русский</a>
+        <a href="/de/" data-lang="de"><span class="fi fi-de"></span>Deutsch</a>
+        <a href="/es/" data-lang="es"><span class="fi fi-es"></span>Español</a>
+        <a href="/fr/" data-lang="fr"><span class="fi fi-fr"></span>Français</a>
+        <a href="/it/" data-lang="it"><span class="fi fi-it"></span>Italiano</a>
+        <a href="/pt/" data-lang="pt"><span class="fi fi-pt"></span>Português</a>
+        <a href="/pl/" data-lang="pl"><span class="fi fi-pl"></span>Polski</a>
+        <a href="/tr/" data-lang="tr" class="active"><span class="fi fi-tr"></span>Türkçe</a>
+        <a href="/uk/" data-lang="uk"><span class="fi fi-ua"></span>Українська</a>
+        <a href="/zh/" data-lang="zh"><span class="fi fi-cn"></span>中文</a>
+        <a href="/ja/" data-lang="ja"><span class="fi fi-jp"></span>日本語</a>
+        <a href="/ko/" data-lang="ko"><span class="fi fi-kr"></span>한국어</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="/landing.js"></script>
+</body>
+</html>

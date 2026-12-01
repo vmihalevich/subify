@@ -1,0 +1,13 @@
+api
+node_modules
+.git
+.env
+.env.*
+wrangler.jsonc
+Dockerfile
+.dockerignore
+
+# The image serves the repo root, so notes and local tool configs would end up
+# public. Only the site itself belongs in /srv.
+*.md
+*_config.json
