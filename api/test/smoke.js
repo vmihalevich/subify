@@ -21,6 +21,7 @@ const path = require('node:path');
 const PORT = process.env.SMOKE_PORT || 3199;
 const BASE = `http://127.0.0.1:${PORT}`;
 const PASSWORD = 'smoke-test-password';
+const EDGE_TOKEN = 'e'.repeat(48);
 
 let child;
 let tmpDir;
@@ -106,6 +107,7 @@ before(async () => {
       SUBIFY_DB_DIR: path.join(tmpDir, 'db'),
       LOGO_DIR: path.join(tmpDir, 'logo'),
       DASHBOARD_PASSWORD_HASH: scryptHash(PASSWORD),
+      DASHBOARD_EDGE_TOKEN: EDGE_TOKEN,
       LOGO_MISS_LIMIT: '2',
       FRONTEND_URL: 'https://subify.example',
       // Everything below is blanked so the suite never touches the network.
@@ -351,6 +353,14 @@ test('admin endpoints are closed without a token', async () => {
   for (const p of ['/api/admin/stats', '/api/admin/analytics', '/api/admin/visitors', '/api/admin/db-info']) {
     assert.equal((await get(p)).status, 401, `${p} must require auth`);
   }
+});
+
+test('the edge secret opens the admin API without a password, and only the exact secret', async () => {
+  assert.equal((await get('/api/admin/stats', { headers: { 'X-NW-Edge': EDGE_TOKEN } })).status, 200);
+  assert.equal((await get('/api/admin/stats', { headers: { 'X-NW-Edge': EDGE_TOKEN.slice(1) } })).status, 401);
+  assert.equal((await get('/api/admin/stats', { headers: { 'X-NW-Edge': '' } })).status, 401);
+  assert.deepEqual(await (await get('/api/admin/session', { headers: { 'X-NW-Edge': EDGE_TOKEN } })).json(), { edge: true });
+  assert.deepEqual(await (await get('/api/admin/session')).json(), { edge: false });
 });
 
 test('a bogus token is rejected', async () => {

@@ -160,7 +160,14 @@ function ramp() {
 applyTheme();
 renderNav();
 $('period-select').value = period;
-if (token) { showApp(); switchView(view); } else { $('login-wrap').classList.remove('hidden'); }
+if (token) { showApp(); switchView(view); } else { boot(); }
+
+// Signed in through the edge: the server accepts every admin call without a token.
+async function boot() {
+  const s = await fetch('/api/admin/session').then((r) => r.json()).catch(() => ({}));
+  if (s.edge) { token = 'edge'; showApp(); switchView(view); return; }
+  $('login-wrap').classList.remove('hidden');
+}
 
 // ── Theme ────────────────────────────────────────────────────────────────────
 function applyTheme() {

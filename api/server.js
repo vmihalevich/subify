@@ -547,6 +547,9 @@ Return ONLY valid JSON: {"insight": "text here"} or {"insight": null}`;
 // DASHBOARD_PASSWORD_HASH holds `scrypt$<salt-hex>$<key-hex>`. Generate one with:
 //   node -e "const c=require('crypto');const s=c.randomBytes(16);const k=c.scryptSync(process.argv[1],s,64);console.log('scrypt$'+s.toString('hex')+'$'+k.toString('hex'))" 'your-password'
 const DASHBOARD_HASH = process.env.DASHBOARD_PASSWORD_HASH || '';
+// The edge's passkey sign-in sends this secret on /dashboard and /api/admin/* once the owner
+// is signed in, so the dashboard needs no password there. Short or unset: off.
+const DASHBOARD_EDGE_TOKEN = process.env.DASHBOARD_EDGE_TOKEN || '';
 const adminSessions  = new Map(); // token → expiresAt (ms)
 const SESSION_TTL    = 24 * 60 * 60 * 1000;
 
@@ -580,7 +583,12 @@ function verifyDashboardPassword(password) {
   return false;
 }
 
+function fromEdge(req) {
+  return DASHBOARD_EDGE_TOKEN.length >= 32 && safeEqual(req.headers['x-nw-edge'] || '', DASHBOARD_EDGE_TOKEN);
+}
+
 function requireAdmin(req, res, next) {
+  if (fromEdge(req)) return next();
   if (!DASHBOARD_HASH) {
     return res.status(503).json({ error: 'Dashboard not configured. Set DASHBOARD_PASSWORD_HASH in .env' });
   }
@@ -1506,6 +1514,11 @@ setInterval(() => {
   for (const [k, v] of telegramThrottle)   if (now - v > TELEGRAM_THROTTLE_MS) telegramThrottle.delete(k);
   for (const [k, v] of subsSnapshotThrottle) if (now - v > SUBS_SNAPSHOT_MIN_INTERVAL) subsSnapshotThrottle.delete(k);
 }, 30 * 60 * 1000).unref();
+
+// Lets the dashboard skip its password form when the edge has signed the owner in.
+app.get('/api/admin/session', (req, res) => {
+  res.set('Cache-Control', 'no-store').json({ edge: fromEdge(req) });
+});
 
 app.post('/api/admin/logout', requireAdmin, (req, res) => {
   const token = (req.headers['authorization'] || '').slice(7);
